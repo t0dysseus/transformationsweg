@@ -18,6 +18,7 @@ h1,h2,h3{font-family:"IBM Plex Sans",system-ui,sans-serif;margin:0;letter-spacin
 .top h1{font-size:clamp(30px,5vw,54px);line-height:1;font-weight:700}
 .top .day{color:var(--mut);font-size:18px;margin-top:6px}
 .top .sp{flex:1}
+@media(max-width:640px){.top-in{flex-wrap:wrap}}
 button{font:inherit;font-size:17px;min-height:48px;padding:8px 20px;border:2px solid var(--fg);background:var(--card);color:var(--fg);border-radius:4px;cursor:pointer}
 button:hover{background:var(--soft)}
 button:disabled{opacity:.4;cursor:default}
@@ -36,6 +37,10 @@ button.small{min-height:36px;font-size:15px;padding:3px 12px}
 .mb circle.now{fill:#fff;stroke:#0a4d74}
 .mb text{font:700 150px "Atkinson Hyperlegible",sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
 .mb text.now{fill:#0a4d74}
+.mb .dot{cursor:pointer}
+.mb .dot:hover circle{stroke-width:22}
+.mb .dot:focus-visible{outline:none}
+.mb .dot:focus-visible circle{stroke:#a0be38;stroke-width:24}
 .step{font-size:18px;opacity:.95}
 .band h2{font-size:clamp(40px,6vw,68px);line-height:1;font-weight:700;margin:4px 0 8px}
 .times{font:700 28px "Atkinson Hyperlegible",sans-serif;font-variant-numeric:tabular-nums}
@@ -58,7 +63,8 @@ textarea:focus,input[type=text]:focus{outline:none;border-color:var(--teal)}
 ::placeholder{color:var(--mut);opacity:.9}
 .roles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:620px){.roles{grid-template-columns:1fr}}
-.roles label{display:block;font-weight:700;font-size:17px;margin-bottom:4px}
+.roles label{display:block;font-weight:700;font-size:20px}
+.rd{display:block;color:var(--mut);font-size:16px;line-height:1.3;margin:2px 0 8px}
 .q h3 .small{float:right;font-family:"Atkinson Hyperlegible",sans-serif;font-weight:400}
 .chk-list{display:flex;flex-direction:column;gap:10px}
 .chk{display:flex;gap:14px;align-items:flex-start;background:var(--bg);border:2px solid var(--bd);border-radius:4px;padding:14px;cursor:pointer;font-size:20px}
@@ -1208,7 +1214,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <svg class="logo" viewBox="0 0 4000 3337" role="img" aria-label="Logo Räume für Jeden"><use href="#logo"/></svg>
   <div><h1>Hackathon-Planer</h1><div class="day" id="dayLabel"></div></div>
   <div class="sp"></div>
-  <button id="bSet" aria-haspopup="dialog">Einstellungen</button>
+  <button id="bDec">5 Minuten zum Entscheiden</button>
 </div></header>
 
 <section class="band" aria-label="Wo sind wir gerade?"><div class="band-in">
@@ -1220,7 +1226,6 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <div class="clock" id="realClock"></div>
     <div class="nav">
       <button id="bPrev">Zurück</button>
-      <button id="bDec">5 Minuten zum Entscheiden</button>
       <button class="next" id="bNext">Nächste Phase</button>
     </div>
     <div id="msg" role="status" aria-live="polite"></div>
@@ -1230,6 +1235,13 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <main>
   <div class="panel" id="panel">
     <section class="ph" data-ph="0">
+      <div class="q"><h3>Wer macht was? <button class="small" id="bShuffleRoles">Neu verteilen</button></h3>
+        <div class="roles">
+          <div><label for="rTime">Navigator*in</label><span class="rd">behält die Startfrage und die Zeit im Blick</span><input type="text" id="rTime" data-f="rTime" placeholder="Vorname"></div>
+          <div><label for="rBuild">Spurensicherung</label><span class="rd">fotografiert und notiert, was entsteht</span><input type="text" id="rBuild" data-f="rBuild" placeholder="Vorname"></div>
+          <div><label for="rText">Detektiv*in</label><span class="rd">fragt nach, wenn etwas zu schnell geht, achtet darauf dass alle zu Wort kommen</span><input type="text" id="rText" data-f="rText" placeholder="Vorname"></div>
+          <div><label for="rPitch">Stimme der Abwesenden</label><span class="rd">fragt, was Leute sagen würden, die nicht im Raum sind</span><input type="text" id="rPitch" data-f="rPitch" placeholder="Vorname"></div>
+        </div></div>
       <div class="q"><h3>Worum geht es heute?</h3>
         <input type="text" data-f="topic" placeholder="z. B. Pausenraum für alle"></div>
       <div class="q"><h3>Was fehlt oder funktioniert nicht?</h3>
@@ -1238,13 +1250,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
         <textarea rows="2" data-f="target" placeholder="z. B. Jugendliche, Mitarbeitende"></textarea></div>
       <div class="q"><h3>Was ist um 13:05 Uhr fertig?</h3>
         <textarea rows="2" data-f="prototype" placeholder="z. B. ein Plakat oder ein Ablaufplan"></textarea></div>
-      <div class="q"><h3>Wer macht was? <button class="small" id="bShuffleRoles">Neu verteilen</button></h3>
-        <div class="roles">
-          <div><label for="rTime">Zeit im Blick</label><input type="text" id="rTime" data-f="rTime" placeholder="Vorname"></div>
-          <div><label for="rBuild">Umsetzen</label><input type="text" id="rBuild" data-f="rBuild" placeholder="Vorname"></div>
-          <div><label for="rText">Texte</label><input type="text" id="rText" data-f="rText" placeholder="Vorname"></div>
-          <div><label for="rPitch">Vorstellen</label><input type="text" id="rPitch" data-f="rPitch" placeholder="Vorname"></div>
-        </div></div>
+      
     </section>
 
     <section class="ph" data-ph="1,3">
@@ -1307,7 +1313,11 @@ applyTheme();
 
 // Einstellungen
 const dlg=$('#dlg');
-$('#bSet').onclick=()=>dlg.showModal();
+const down=new Set();
+addEventListener('keydown',e=>{down.add(e.key.toLowerCase());
+  if(down.has('e')&&down.has('2')&&!dlg.open&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)){e.preventDefault();dlg.showModal()}});
+addEventListener('keyup',e=>down.delete(e.key.toLowerCase()));
+addEventListener('blur',()=>down.clear());
 $('#bClose').onclick=()=>dlg.close();
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 $('#bPrint').onclick=()=>{dlg.close();setTimeout(()=>window.print(),100)};
@@ -1326,9 +1336,11 @@ function drawMb(){
   const d=$('#mbDots');d.innerHTML='';
   MK.forEach((pt,i)=>{
     const now=i===S.phase;
+    const g=document.createElementNS(NS,'g');g.setAttribute('class','dot');g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label','Zu Schritt '+(i+1)+' springen: '+PH[i].n);
     const c=document.createElementNS(NS,'circle');c.setAttribute('r',120);c.setAttribute('cx',pt[0]);c.setAttribute('cy',pt[1]);if(now)c.setAttribute('class','now');
     const t=document.createElementNS(NS,'text');t.setAttribute('x',pt[0]);t.setAttribute('y',pt[1]);t.textContent=i+1;if(now)t.setAttribute('class','now');
-    d.append(c,t);
+    g.onclick=()=>goPhase(i);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goPhase(i)}};
+    g.append(c,t);d.append(g);
   });
 }
 const drawDots=()=>{};
@@ -1346,6 +1358,7 @@ function showPhase(){
   $('#bNext').textContent=last?'Ergebnis speichern':'Nächste Phase';
   drawMb();tick();save();
 }
+function goPhase(i){S.phase=i;showPhase();$('#panel').scrollIntoView({behavior:'smooth',block:'start'})}
 $('#bNext').onclick=()=>{
   if(S.phase<PH.length-1){S.phase++;showPhase();window.scrollTo({top:0,behavior:'smooth'})}
   else exportMd();
@@ -1403,7 +1416,7 @@ function exportMd(){
    `## Für wen machen wir das?`,v(h.target),``,
    `## Was ist um 13:05 Uhr fertig?`,v(h.prototype),``,
    `## Was kommt in unser Ergebnis?`,v(h.notes),``,
-   `## Wer macht was?`,`- Zeit im Blick: ${v(h.rTime)}`,`- Umsetzen: ${v(h.rBuild)}`,`- Texte: ${v(h.rText)}`,`- Vorstellen: ${v(h.rPitch)}`,``,
+   `## Wer macht was?`,`- Navigator*in: ${v(h.rTime)}`,`- Spurensicherung: ${v(h.rBuild)}`,`- Detektiv*in: ${v(h.rText)}`,`- Stimme der Abwesenden: ${v(h.rPitch)}`,``,
    `## Was machen wir später?`,v(h.parking),``,
    `## Was muss das nächste Team wissen?`,v(h.handover)].join('\n');
   dl('hackathon-'+m.short.replace(/\./g,'')+'-ergebnis.txt',txt,'text/plain;charset=utf-8');
