@@ -122,13 +122,26 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
         </div></div>
       <div class="q"><h3>Worum geht es heute?</h3>
         <input type="text" data-f="topic" placeholder="z. B. Pausenraum für alle"></div>
-      <div class="q"><h3>Was fehlt oder funktioniert nicht?</h3>
+      <div class="q"><h3>Was wäre, wenn das plötzlich einfach weg wäre?</h3>
         <textarea rows="2" data-f="problem" placeholder="z. B. Es gibt keinen ruhigen Ort für die Pause"></textarea></div>
+      <div class="q" id="qSpecial"><h3 id="qSpecialT"></h3>
+        <textarea rows="3" data-f="special" id="fSpecial"></textarea></div>
+      <div class="q"><h3>Was nehmen wir aus den Recherche-Bits mit?</h3>
+        <textarea rows="3" data-f="recherche"></textarea></div>
       <div class="q"><h3>Für wen machen wir das?</h3>
         <textarea rows="2" data-f="target" placeholder="z. B. Jugendliche, Mitarbeitende"></textarea></div>
-      <div class="q"><h3>Was ist um 13:05 Uhr fertig?</h3>
+      <div class="q"><h3>Was soll unser Ergebnis heute können?</h3>
         <textarea rows="2" data-f="prototype" placeholder="z. B. ein Plakat oder ein Ablaufplan"></textarea></div>
       
+    </section>
+
+    <section class="ph" data-ph="1">
+      <div class="q"><h3>Was haben wir in dieser Phase vor?</h3>
+        <textarea rows="3" data-f="plan1"></textarea></div>
+    </section>
+    <section class="ph" data-ph="3">
+      <div class="q"><h3>Was haben wir in dieser Phase vor?</h3>
+        <textarea rows="3" data-f="plan2"></textarea></div>
     </section>
 
     <section class="ph" data-ph="1,3">
@@ -146,6 +159,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
           <label class="chk"><input type="checkbox" data-c="c1"><span>Wir können unser Ergebnis in 2 Minuten erklären</span></label>
           <label class="chk"><input type="checkbox" data-c="c2"><span>Es gibt etwas zum Anschauen</span></label>
           <label class="chk"><input type="checkbox" data-c="c3"><span>Die nächsten Schritte sind aufgeschrieben</span></label>
+          <label class="chk"><input type="checkbox" data-c="c4"><span>Spurensicherung hat alles gesichert</span></label>
         </div></div>
       <div class="q"><h3>Was muss das nächste Team wissen?</h3>
         <textarea rows="4" data-f="handover" placeholder="z. B. Dateinamen, offene Punkte"></textarea></div>
@@ -177,11 +191,15 @@ const HACK_META=[
  {label:'Fr 04.12.2026',sub:'Das CJD sichtbar machen.',short:'04.12.'},
  {label:'Fr 11.12.2026',sub:'Feedback, das ankommt.',short:'11.12.'}];
 const PH=[{n:'Einstieg',t:'10:00 – 10:20',s:0},{n:'Arbeitsphase 1',t:'10:20 – 11:30',s:20},{n:'Pause',t:'11:30 – 12:00',s:90},{n:'Arbeitsphase 2',t:'12:00 – 13:05',s:120},{n:'Abschluss',t:'13:05 – 13:30',s:185}],TOTAL=210;
-const emptyHack=()=>({topic:'',problem:'',target:'',prototype:'',notes:'',rTime:'',rBuild:'',rText:'',rPitch:'',parking:'',handover:'',c1:false,c2:false,c3:false});
+const emptyHack=()=>({topic:'',problem:'',target:'',prototype:'',notes:'',rTime:'',rBuild:'',rText:'',rPitch:'',parking:'',handover:'',special:'',recherche:'',plan1:'',plan2:'',c1:false,c2:false,c3:false,c4:false});
 let S={cur:0,phase:0,theme:'light',hacks:[emptyHack(),emptyHack(),emptyHack()]};
 try{const sv=JSON.parse(localStorage.getItem('hackathon-cockpit-v1')||'null');
  if(sv&&Array.isArray(sv.hacks)&&sv.hacks.length===3){S=sv;if(typeof S.phase!=='number')S.phase=0}}catch(e){}
 const save=()=>{try{localStorage.setItem('hackathon-cockpit-v1',JSON.stringify(S))}catch(e){}};
+const SPECIAL=[
+ {q:'Was mögen wir an der Pause im CJD?',ph:''},
+ {q:'Schlagzeile 2028: Was soll über das CJD in der Sickingenstraße berichtet werden?',ph:'Schlagzeile und ein Satz darunter'},
+ null];
 const cur=()=>S.hacks[S.cur];
 const msg=t=>{$('#msg').textContent=t;setTimeout(()=>{if($('#msg').textContent===t)$('#msg').textContent=''},4000)};
 
@@ -248,6 +266,7 @@ function loadHack(idx){
   S.cur=idx;
   $$('#hackTabs button').forEach(b=>b.classList.toggle('on',+b.dataset.h===idx));
   $('#dayLabel').textContent=HACK_META[idx].label+' · '+HACK_META[idx].sub;
+  const sp=SPECIAL[idx];$('#qSpecial').hidden=!sp;if(sp){$('#qSpecialT').textContent=sp.q;$('#fSpecial').placeholder=sp.ph}
   const h=cur();
   $$('[data-f]').forEach(el=>{el.value=h[el.dataset.f]||''});
   $$('[data-c]').forEach(el=>{el.checked=!!h[el.dataset.c];el.closest('.chk').classList.toggle('done',el.checked)});
@@ -290,9 +309,13 @@ function exportMd(){
   const m=HACK_META[S.cur],h=cur(),v=x=>x||'–';
   const txt=[`# Hackathon ${m.label} · ${m.sub}`,``,
    `## Worum geht es heute?`,v(h.topic),``,
-   `## Was fehlt oder funktioniert nicht?`,v(h.problem),``,
+   ...(SPECIAL[S.cur]?[`## ${SPECIAL[S.cur].q}`,v(h.special),``]:[]),
+   `## Was wäre, wenn das plötzlich einfach weg wäre?`,v(h.problem),``,
+   `## Was nehmen wir aus den Recherche-Bits mit?`,v(h.recherche),``,
    `## Für wen machen wir das?`,v(h.target),``,
-   `## Was ist um 13:05 Uhr fertig?`,v(h.prototype),``,
+   `## Was soll unser Ergebnis heute können?`,v(h.prototype),``,
+   `## Was haben wir in Arbeitsphase 1 vor?`,v(h.plan1),``,
+   `## Was haben wir in Arbeitsphase 2 vor?`,v(h.plan2),``,
    `## Was kommt in unser Ergebnis?`,v(h.notes),``,
    `## Wer macht was?`,`- Navigator*in: ${v(h.rTime)}`,`- Spurensicherung: ${v(h.rBuild)}`,`- Detektiv*in: ${v(h.rText)}`,`- Stimme der Abwesenden: ${v(h.rPitch)}`,``,
    `## Was machen wir später?`,v(h.parking),``,
