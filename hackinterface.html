@@ -23,12 +23,14 @@ h1,h2,h3{font-family:"IBM Plex Sans",system-ui,sans-serif;margin:0;letter-spacin
 button{font:inherit;font-size:17px;min-height:48px;padding:8px 20px;border:2px solid var(--fg);background:var(--card);color:var(--fg);border-radius:4px;cursor:pointer}
 button:hover{background:var(--soft)}
 button:disabled{opacity:.4;cursor:default}
+#bDec{background:var(--band);border-color:var(--band);color:#fff;font-weight:700}
+#bDec:hover{background:var(--teal);border-color:var(--teal)}
 button.small{min-height:36px;font-size:15px;padding:3px 12px}
 
 /* Blaues Feld wie auf dem Plakat */
 .band{background:var(--band);color:#fff;border-top:12px solid var(--sky);border-bottom:12px solid var(--sky)}
 .band :focus-visible{outline-color:#fff}
-.band-in{max-width:1180px;margin:0 auto;padding:22px 24px;display:grid;grid-template-columns:minmax(260px,480px) 1fr;gap:12px 40px;align-items:center}
+.band-in{position:relative;max-width:1180px;margin:0 auto;padding:22px 24px;display:grid;grid-template-columns:minmax(260px,480px) 1fr;gap:12px 40px;align-items:center}
 @media(max-width:820px){.band-in{grid-template-columns:1fr}}
 .mb{width:100%;height:auto;display:block}
 .mb path{fill:none;stroke:#0a4d74;stroke-width:9px;stroke-linecap:round;opacity:.8}
@@ -42,6 +44,9 @@ button.small{min-height:36px;font-size:15px;padding:3px 12px}
 .mb .dot:hover circle{stroke-width:22}
 .mb .dot:focus-visible{outline:none}
 .mb .dot:focus-visible circle{stroke:#a0be38;stroke-width:24}
+.mbline{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.mbline line{stroke:currentColor;stroke-width:2;stroke-linecap:butt}
+@media print{.mbline{display:none}}
 .step{font-size:18px;opacity:.95}
 .band h2{font-size:clamp(40px,6vw,68px);line-height:1;font-weight:700;margin:4px 0 8px}
 .times{font:700 28px "Atkinson Hyperlegible",sans-serif;font-variant-numeric:tabular-nums}
@@ -108,6 +113,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     </div>
     <div id="msg" role="status" aria-live="polite"></div>
   </div>
+  <svg class="mbline" aria-hidden="true"><line id="mbLine" x1="0" y1="0" x2="0" y2="0"/></svg>
 </div></section>
 
 <main>
@@ -122,10 +128,10 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
         </div></div>
       <div class="q"><h3>Worum geht es heute?</h3>
         <input type="text" data-f="topic" placeholder="z. B. Pausenraum für alle"></div>
-      <div class="q"><h3>Was wäre, wenn das plötzlich einfach weg wäre?</h3>
-        <textarea rows="2" data-f="problem" placeholder="z. B. Es gibt keinen ruhigen Ort für die Pause"></textarea></div>
       <div class="q" id="qSpecial"><h3 id="qSpecialT"></h3>
         <textarea rows="3" data-f="special" id="fSpecial"></textarea></div>
+      <div class="q"><h3>Was wäre, wenn das plötzlich einfach weg wäre?</h3>
+        <textarea rows="2" data-f="problem" placeholder="z. B. Es gibt keinen ruhigen Ort für die Pause"></textarea></div>
       <div class="q"><h3>Was nehmen wir aus den Recherche-Bits mit?</h3>
         <textarea rows="3" data-f="recherche"></textarea></div>
       <div class="q"><h3>Für wen machen wir das?</h3>
@@ -240,7 +246,26 @@ function drawMb(){
   });
 }
 const drawDots=()=>{};
-function tick(){drawMb();$('#realClock').textContent='Es ist '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr'}
+// Linie von der aktuellen Phase zur Oberkante der Überschrift (gerade, dünn, wie auf den Plakaten)
+function drawLine(){
+  const L=$('#mbLine'),box=$('.band-in'),c=$('#mbDots circle.now'),h=$('#phName'),sv=$('.mb');
+  if(!L||!box||!c||!h||!sv)return;
+  const b=box.getBoundingClientRect(),cr=c.getBoundingClientRect(),hr=h.getBoundingClientRect(),sr=sv.getBoundingClientRect();
+  if(!hr.width||hr.left<sr.right){L.style.display='none';return}   // einspaltig: Text liegt nicht neben dem Band
+  const cs=getComputedStyle(h),fs=parseFloat(cs.fontSize),lh=parseFloat(cs.lineHeight)||fs;
+  let capTop=.177*fs;                                               // Abstand Zeilenoberkante bis Oberkante der Großbuchstaben
+  try{const m=document.createElement('canvas').getContext('2d');m.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
+    const t=m.measureText('H');if(t.fontBoundingBoxAscent!=null&&t.actualBoundingBoxAscent)capTop=(lh-(t.fontBoundingBoxAscent+t.fontBoundingBoxDescent))/2+t.fontBoundingBoxAscent-t.actualBoundingBoxAscent}catch(e){}
+  const cx=cr.left+cr.width/2-b.left,cy=cr.top+cr.height/2-b.top,r=cr.width/2+7*sr.width/4000;
+  const ex=hr.left-.35*fs-b.left,ey0=hr.top+capTop-b.top;
+  const oth=[...document.querySelectorAll('#mbDots circle:not(.now)')].map(e=>{const q=e.getBoundingClientRect();return[q.left+q.width/2-b.left,q.top+q.height/2-b.top,q.width/2+7*sr.width/4000]});
+  const dist=(x1,y1,x2,y2,px,py)=>{const dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))};
+  const mk=oy=>{const ey=ey0+oy,dx=ex-cx,dy=ey-cy,d=Math.hypot(dx,dy)||1;return[cx+dx/d*r,cy+dy/d*r,ex,ey]};
+  let best=mk(0);   // Endpunkt wenn nötig leicht verschieben, damit die Linie keine andere Phasenmarke berührt
+  for(const oy of [0,-8,8,-16,16,-24,24,-32,32,-40,40,-52,52,-64,64]){const q=mk(oy);if(oth.every(o=>dist(q[0],q[1],q[2],q[3],o[0],o[1])>o[2]+8)){best=q;break}}
+  L.setAttribute('x1',best[0]);L.setAttribute('y1',best[1]);L.setAttribute('x2',best[2]);L.setAttribute('y2',best[3]);L.style.display='';
+}
+function tick(){drawMb();drawLine();$('#realClock').textContent='Es ist '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr'}
 
 // Phasen
 function showPhase(){
@@ -251,7 +276,7 @@ function showPhase(){
   $('#panel').hidden=false;
   $('#bPrev').disabled=S.phase===0;
   const last=S.phase===PH.length-1;
-  $('#bNext').textContent=last?'Ergebnis speichern':'Nächste Phase';
+  $('#bNext').textContent=last?'Ergebnis':'Nächste Phase';
   drawMb();tick();save();
 }
 function goPhase(i){S.phase=i;showPhase();$('#panel').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -328,6 +353,9 @@ $('#bExpJson').onclick=()=>{dl('hackathon-sicherung-'+HACK_META[S.cur].short.rep
 
 loadHack(S.cur);showPhase();
 setInterval(tick,30000);
+addEventListener('resize',drawLine);
+if(window.ResizeObserver)new ResizeObserver(drawLine).observe($('.band-in'));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawLine);
 </script>
 </body>
 </html>
