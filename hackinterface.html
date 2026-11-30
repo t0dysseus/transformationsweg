@@ -6,70 +6,78 @@
 <title>Hackathon-Planer</title>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--sky:#a9d4ee;--lime:#a0be38;--limef:#1b2a06;--bg:#f3f7fa;--card:#fff;--fg:#26292b;--mut:#55636e;--bd:#c9dbe7;--soft:#e3f0f8;--danger:#b42318;color-scheme:light}
-:root[data-theme="dark"]{--bg:#0d1a22;--card:#14242e;--fg:#e9f1f5;--mut:#a3b7c3;--bd:#2f4756;--soft:#1b3444;--lime:#b4d04a;--danger:#ff8a80;color-scheme:dark}
+:root{--sky:#a9d4ee;--lime:#a0be38;--limef:#1b2a06;--teal:#0a4d74;--band:#2b78ad;--bg:#f3f7fa;--card:#fff;--fg:#26292b;--mut:#55636e;--bd:#c9dbe7;--soft:#e3f0f8;--danger:#b42318;color-scheme:light}
+:root[data-theme="dark"]{--band:#1f5f8c;--bg:#0d1a22;--card:#14242e;--fg:#e9f1f5;--mut:#a3b7c3;--bd:#2f4756;--soft:#1b3444;--lime:#b4d04a;--danger:#ff8a80;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font:19px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
 :focus-visible{outline:3px solid var(--fg);outline-offset:2px}
-h1,h2,h3{font-family:"IBM Plex Sans",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
-.top{background:var(--card);border-top:12px solid var(--sky);border-bottom:1px solid var(--bd)}
-.top-in{max-width:1100px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px}
-.logo{width:76px;height:auto;color:var(--fg);flex:none;display:block}
-.top h1{font-size:26px;line-height:1.1}
-.top .day{color:var(--mut);font-size:16px}
+h1,h2,h3{font-family:"IBM Plex Sans",system-ui,sans-serif;margin:0;letter-spacing:-.02em}
+.top{background:var(--card);border-top:12px solid var(--sky)}
+.top-in{max-width:1180px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;gap:22px}
+.logo{width:clamp(84px,11vw,120px);height:auto;color:var(--fg);flex:none;display:block}
+.top h1{font-size:clamp(30px,5vw,54px);line-height:1;font-weight:700}
+.top .day{color:var(--mut);font-size:18px;margin-top:6px}
 .top .sp{flex:1}
-button{font:inherit;font-size:17px;min-height:48px;padding:8px 20px;border:2px solid var(--fg);background:var(--card);color:var(--fg);border-radius:6px;cursor:pointer}
+button{font:inherit;font-size:17px;min-height:48px;padding:8px 20px;border:2px solid var(--fg);background:var(--card);color:var(--fg);border-radius:4px;cursor:pointer}
 button:hover{background:var(--soft)}
-button:disabled{opacity:.45;cursor:default}
-button.next{background:var(--lime);border-color:var(--lime);color:var(--limef);font-weight:700;font-size:20px;padding:8px 28px}
-button.next:hover{filter:brightness(.95);background:var(--lime)}
+button:disabled{opacity:.4;cursor:default}
 button.small{min-height:36px;font-size:15px;padding:3px 12px}
-main{max-width:1100px;margin:0 auto;padding:22px 20px 40px;display:flex;flex-direction:column;gap:22px}
-.status{display:grid;grid-template-columns:minmax(240px,380px) 1fr;gap:12px 32px;align-items:center}
-@media(max-width:760px){.status{grid-template-columns:1fr}}
+
+/* Blaues Feld wie auf dem Plakat */
+.band{background:var(--band);color:#fff;border-top:12px solid var(--sky);border-bottom:12px solid var(--sky)}
+.band :focus-visible{outline-color:#fff}
+.band-in{max-width:1180px;margin:0 auto;padding:22px 24px;display:grid;grid-template-columns:minmax(260px,480px) 1fr;gap:12px 40px;align-items:center}
+@media(max-width:820px){.band-in{grid-template-columns:1fr}}
 .mb{width:100%;height:auto;display:block}
-.mb .base{fill:none;stroke:var(--bd);stroke-width:12}
-.mb .prog{fill:none;stroke:var(--mut);stroke-width:12}
-.mb circle.d{fill:var(--card);stroke:var(--fg);stroke-width:2.5}
-.mb circle.d.past{fill:var(--soft)}
-.mb circle.d.now{fill:var(--fg)}
-.mb text{font:700 13px "Atkinson Hyperlegible",sans-serif;fill:var(--fg);text-anchor:middle;dominant-baseline:central}
-.mb text.now{fill:var(--card)}
-.mb .here{fill:var(--mut)}
-.step{color:var(--mut);font-size:17px}
-.status h2{font-size:clamp(34px,5vw,48px);line-height:1.05;margin:2px 0 4px}
-.times{font-size:22px;font-variant-numeric:tabular-nums}
-.clock{color:var(--mut);font-size:16px;margin-top:6px}
-.nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.nav .sp{flex:1}
-.panel{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:26px;display:flex;flex-direction:column;gap:26px}
-.panel[hidden],.ph[hidden]{display:none}
-.ph{display:flex;flex-direction:column;gap:26px}
-.q h3{font-size:24px;margin-bottom:8px}
-textarea,input[type=text]{width:100%;font:inherit;font-size:20px;background:var(--bg);color:var(--fg);border:2px solid var(--bd);border-radius:6px;padding:12px 14px;resize:vertical}
-textarea:focus,input[type=text]:focus{outline:none;border-color:var(--fg)}
+.mb path{fill:none;stroke-linejoin:round}
+.mb .mf{stroke:#0a4d74;stroke-width:.8;opacity:.75}
+.mb .mp{stroke:#fff;stroke-width:.9}
+.mb .ef{stroke:#0a4d74;stroke-width:1.8}
+.mb .ep{stroke:#fff;stroke-width:2}
+.mb circle{fill:#0a4d74;stroke:#fff;stroke-width:2}
+.mb circle.now{fill:#fff;stroke:#0a4d74}
+.mb text{font:700 13px "Atkinson Hyperlegible",sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.mb text.now{fill:#0a4d74}
+.step{font-size:18px;opacity:.95}
+.band h2{font-size:clamp(40px,6vw,68px);line-height:1;font-weight:700;margin:4px 0 8px}
+.times{font:700 28px "Atkinson Hyperlegible",sans-serif;font-variant-numeric:tabular-nums}
+.clock{font-size:16px;opacity:.9;margin-top:4px}
+.nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+.band button{background:transparent;color:#fff;border-color:#fff}
+.band button:hover{background:rgba(255,255,255,.18)}
+.band button.next{background:var(--lime);border-color:var(--lime);color:var(--limef);font-weight:700;font-size:22px;padding:10px 32px;min-height:56px}
+.band button.next:hover{filter:brightness(.95);background:var(--lime)}
+#msg{min-height:1.5em;font-size:17px;margin-top:8px}
+
+main{max-width:1180px;margin:0 auto;padding:26px 24px 44px}
+.panel{background:var(--card);border:1px solid var(--bd);border-top:6px solid var(--sky);border-radius:4px;padding:28px;display:flex;flex-direction:column;gap:28px}
+.ph{display:flex;flex-direction:column;gap:28px}
+.ph[hidden]{display:none}
+.q h3{font-size:26px;margin-bottom:8px;font-weight:700}
+textarea,input[type=text]{width:100%;font:inherit;font-size:20px;background:var(--bg);color:var(--fg);border:2px solid var(--bd);border-radius:4px;padding:12px 14px;resize:vertical}
+textarea:focus,input[type=text]:focus{outline:none;border-color:var(--teal)}
+:root[data-theme="dark"] textarea:focus,:root[data-theme="dark"] input[type=text]:focus{border-color:var(--sky)}
 ::placeholder{color:var(--mut);opacity:.9}
-.roles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:620px){.roles{grid-template-columns:1fr}}
 .roles label{display:block;font-weight:700;font-size:17px;margin-bottom:4px}
-.q h3 .small{float:right;margin-left:10px}
+.q h3 .small{float:right;font-family:"Atkinson Hyperlegible",sans-serif;font-weight:400}
 .chk-list{display:flex;flex-direction:column;gap:10px}
-.chk{display:flex;gap:14px;align-items:flex-start;background:var(--bg);border:2px solid var(--bd);border-radius:6px;padding:14px;cursor:pointer;font-size:20px}
-.chk input{width:26px;height:26px;margin-top:2px;accent-color:var(--fg);flex:none}
+.chk{display:flex;gap:14px;align-items:flex-start;background:var(--bg);border:2px solid var(--bd);border-radius:4px;padding:14px;cursor:pointer;font-size:20px}
+.chk input{width:26px;height:26px;margin-top:2px;accent-color:var(--teal);flex:none}
 .chk.done{opacity:.7}
-.pause{font-size:26px;color:var(--mut);padding:20px 0}
-#msg{min-height:1.5em;color:var(--mut);font-size:17px}
-dialog{border:2px solid var(--fg);border-radius:10px;background:var(--card);color:var(--fg);padding:0;width:min(560px,94vw);font-size:18px}
+.pause{font:700 34px "IBM Plex Sans",sans-serif;color:var(--mut);padding:24px 0}
+dialog{border:2px solid var(--fg);border-radius:6px;background:var(--card);color:var(--fg);padding:0;width:min(560px,94vw);font-size:18px}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 .dlg{padding:24px;display:flex;flex-direction:column;gap:16px}
-.dlg h2{font-size:26px}
+.dlg h2{font-size:28px}
 .dlg h3{font-size:18px;margin:6px 0 0}
 .dlg .row{display:flex;flex-direction:column;gap:8px}
 .dlg .days button{text-align:left;display:flex;justify-content:space-between;gap:10px}
-.dlg .days button.on{background:var(--fg);color:var(--card)}
+.dlg .days button.on{background:var(--teal);border-color:var(--teal);color:#fff}
 .danger{border-top:2px solid var(--bd);padding-top:16px}
 .danger button{border-color:var(--danger);color:var(--danger)}
-@media print{.top .sp,.top button,.nav,#msg,.q h3 .small{display:none!important}.ph[hidden]{display:flex!important}.pause{display:none}.panel{border:0;padding:0}.status .mb{max-width:220px}body{background:#fff;color:#000;font-size:14px}}
+@media print{.top .sp,.top button,.nav,#msg,.q h3 .small{display:none!important}.ph[hidden]{display:flex!important}.pause{display:none}.panel{border:0;padding:0}.band{background:#fff;color:#000}.mb{max-width:240px}body{background:#fff;color:#000;font-size:14px}}
 #logo path{vector-effect:non-scaling-stroke;stroke-width:.5px!important}
 </style>
 </head>
@@ -1205,30 +1213,23 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <button id="bSet" aria-haspopup="dialog">Einstellungen</button>
 </div></header>
 
-<main>
-  <section class="status" aria-label="Wo sind wir gerade?">
-    <svg class="mb" viewBox="0 0 300 130" role="img" aria-label="Zeitverlauf des Tages als Schleife">
-      <path id="mbBase" class="base" d="M150 65C200 0 270 0 270 65C270 130 200 130 150 65C100 0 30 0 30 65C30 130 100 130 150 65Z"/>
-      <path id="mbProg" class="prog" d="M150 65C200 0 270 0 270 65C270 130 200 130 150 65C100 0 30 0 30 65C30 130 100 130 150 65Z"/>
-      <circle id="mbHere" class="here" r="5"/>
-      <g id="mbDots"></g>
-    </svg>
-    <div>
-      <div class="step" id="stepNo"></div>
-      <h2 id="phName"></h2>
-      <div class="times" id="phTime"></div>
-      <div class="clock" id="realClock"></div>
+<section class="band" aria-label="Wo sind wir gerade?"><div class="band-in">
+  <svg class="mb" viewBox="-150 -118 300 236" role="img" aria-label="Zeitverlauf des Tages als Möbiusband"><g id="mbG"></g><g id="mbDots"></g></svg>
+  <div>
+    <div class="step" id="stepNo"></div>
+    <h2 id="phName"></h2>
+    <div class="times" id="phTime"></div>
+    <div class="clock" id="realClock"></div>
+    <div class="nav">
+      <button id="bPrev">Zurück</button>
+      <button id="bDec">5 Minuten zum Entscheiden</button>
+      <button class="next" id="bNext">Nächste Phase</button>
     </div>
-  </section>
-
-  <div class="nav">
-    <button id="bPrev">Zurück</button>
-    <button id="bDec">5 Minuten zum Entscheiden</button>
-    <span class="sp"></span>
-    <button class="next" id="bNext">Nächste Phase</button>
+    <div id="msg" role="status" aria-live="polite"></div>
   </div>
-  <div id="msg" role="status" aria-live="polite"></div>
+</div></section>
 
+<main>
   <div class="panel" id="panel">
     <section class="ph" data-ph="0">
       <div class="q"><h3>Worum geht es heute?</h3>
@@ -1313,30 +1314,37 @@ $('#bClose').onclick=()=>dlg.close();
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 $('#bPrint').onclick=()=>{dlg.close();setTimeout(()=>window.print(),100)};
 
-// Möbiusband als Zeitverlauf
-const mb=$('#mbBase'),LEN=mb.getTotalLength();
-const NS='http://www.w3.org/2000/svg';
-function drawDots(){
-  const g=$('#mbDots');g.innerHTML='';
+// Möbiusband als Zeitverlauf (Netz wie im Logo)
+const NS='http://www.w3.org/2000/svg',N=96,M=3,R=100,W=36,TH=.75;
+function P(u,s){const r=R+s*Math.cos(u/2),Z=s*Math.sin(u/2);return[r*Math.cos(u),r*Math.sin(u)*Math.cos(TH)-Z*Math.sin(TH)]}
+const f1=p=>p[0].toFixed(1)+' '+p[1].toFixed(1);
+function dayFrac(){
+  const n=new Date(),m=n.getHours()*60+n.getMinutes()-600,p=PH[S.phase],e=S.phase<PH.length-1?PH[S.phase+1].s:TOTAL;
+  const w=Math.max(0,Math.min(1,(m-p.s)/(e-p.s)));
+  return (S.phase+w)/PH.length;
+}
+function drawMb(){
+  const f=dayFrac(),g=$('#mbG');let mp='',mf='',ep='',ef='';
+  for(let i=0;i<N;i++){
+    const u0=2*Math.PI*i/N,u1=2*Math.PI*(i+1)/N,past=(i+.5)/N<=f;let d='';
+    for(let j=0;j<M;j++){
+      const s0=-W+2*W*j/M,s1=-W+2*W*(j+1)/M;
+      d+='M'+f1(P(u0,s0))+'L'+f1(P(u1,s0))+'L'+f1(P(u1,s1))+'L'+f1(P(u0,s1))+'ZM'+f1(P(u0,s0))+'L'+f1(P(u1,s1));
+    }
+    const e='M'+f1(P(u0,-W))+'L'+f1(P(u1,-W))+'M'+f1(P(u0,W))+'L'+f1(P(u1,W));
+    if(past){mp+=d;ep+=e}else{mf+=d;ef+=e}
+  }
+  g.innerHTML='<path class="mf" d="'+mf+'"/><path class="ef" d="'+ef+'"/><path class="mp" d="'+mp+'"/><path class="ep" d="'+ep+'"/>';
+  const d=$('#mbDots');d.innerHTML='';
   PH.forEach((p,i)=>{
-    const pt=mb.getPointAtLength(LEN*p.s/TOTAL);
-    const c=document.createElementNS(NS,'circle');c.setAttribute('r',12);c.setAttribute('cx',pt.x);c.setAttribute('cy',pt.y);
-    c.setAttribute('class','d'+(i<S.phase?' past':'')+(i===S.phase?' now':''));
-    const t=document.createElementNS(NS,'text');t.setAttribute('x',pt.x);t.setAttribute('y',pt.y);t.textContent=i+1;
-    if(i===S.phase)t.setAttribute('class','now');
-    g.append(c,t);
+    const pt=P(2*Math.PI*i/PH.length,0),now=i===S.phase;
+    const c=document.createElementNS(NS,'circle');c.setAttribute('r',12);c.setAttribute('cx',pt[0]);c.setAttribute('cy',pt[1]);if(now)c.setAttribute('class','now');
+    const t=document.createElementNS(NS,'text');t.setAttribute('x',pt[0]);t.setAttribute('y',pt[1]);t.textContent=i+1;if(now)t.setAttribute('class','now');
+    d.append(c,t);
   });
 }
-function dayFrac(){
-  const n=new Date(),m=n.getHours()*60+n.getMinutes()-600;
-  return Math.max(0,Math.min(1,m/TOTAL));
-}
-function tick(){
-  const f=dayFrac();
-  $('#mbProg').setAttribute('stroke-dasharray',(LEN*f)+' '+LEN);
-  const pt=mb.getPointAtLength(LEN*f);$('#mbHere').setAttribute('cx',pt.x);$('#mbHere').setAttribute('cy',pt.y);
-  $('#realClock').textContent='Es ist '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';
-}
+const drawDots=()=>{};
+function tick(){drawMb();$('#realClock').textContent='Es ist '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr'}
 
 // Phasen
 function showPhase(){
@@ -1348,7 +1356,7 @@ function showPhase(){
   $('#bPrev').disabled=S.phase===0;
   const last=S.phase===PH.length-1;
   $('#bNext').textContent=last?'Ergebnis speichern':'Nächste Phase';
-  drawDots();tick();save();
+  drawMb();tick();save();
 }
 $('#bNext').onclick=()=>{
   if(S.phase<PH.length-1){S.phase++;showPhase();window.scrollTo({top:0,behavior:'smooth'})}
