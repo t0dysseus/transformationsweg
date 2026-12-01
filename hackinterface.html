@@ -144,6 +144,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <section class="ph" data-ph="1">
       <div class="q"><h3>Was haben wir in dieser Phase vor?</h3>
         <textarea rows="3" data-f="plan1"></textarea></div>
+      <div class="q"><h3>Was bedeutet Pause für uns?</h3>
+        <span class="rd">Haptische Kreativmethode</span>
+        <textarea rows="4" data-f="pauseMeaning" placeholder="Stichpunkte"></textarea></div>
     </section>
     <section class="ph" data-ph="3">
       <div class="q"><h3>Was haben wir in dieser Phase vor?</h3>
@@ -169,6 +172,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
         </div></div>
       <div class="q"><h3>Was muss das nächste Team wissen?</h3>
         <textarea rows="4" data-f="handover" placeholder="z. B. Dateinamen, offene Punkte"></textarea></div>
+      <div class="q"><h3>Feedback: Wie können wir die Hackathons verbessern?</h3>
+        <textarea rows="4" data-f="feedback"></textarea></div>
     </section>
   </div>
 </main>
@@ -197,7 +202,7 @@ const HACK_META=[
  {label:'Fr 04.12.2026',sub:'Das CJD sichtbar machen.',short:'04.12.'},
  {label:'Fr 11.12.2026',sub:'Feedback, das ankommt.',short:'11.12.'}];
 const PH=[{n:'Einstieg',t:'10:00 – 10:20',s:0},{n:'Arbeitsphase 1',t:'10:20 – 11:30',s:20},{n:'Pause',t:'11:30 – 12:00',s:90},{n:'Arbeitsphase 2',t:'12:00 – 13:05',s:120},{n:'Abschluss',t:'13:05 – 13:30',s:185}],TOTAL=210;
-const emptyHack=()=>({topic:'',problem:'',target:'',prototype:'',notes:'',rTime:'',rBuild:'',rText:'',rPitch:'',parking:'',handover:'',special:'',recherche:'',plan1:'',plan2:'',c1:false,c2:false,c3:false,c4:false});
+const emptyHack=()=>({topic:'',problem:'',target:'',prototype:'',notes:'',rTime:'',rBuild:'',rText:'',rPitch:'',parking:'',handover:'',special:'',recherche:'',pauseMeaning:'',feedback:'',plan1:'',plan2:'',c1:false,c2:false,c3:false,c4:false});
 let S={cur:0,phase:0,theme:'light',hacks:[emptyHack(),emptyHack(),emptyHack()]};
 try{const sv=JSON.parse(localStorage.getItem('hackathon-cockpit-v1')||'null');
  if(sv&&Array.isArray(sv.hacks)&&sv.hacks.length===3){S=sv;if(typeof S.phase!=='number')S.phase=0}}catch(e){}
@@ -340,11 +345,13 @@ function exportMd(){
    `## Für wen machen wir das?`,v(h.target),``,
    `## Was soll unser Ergebnis heute können?`,v(h.prototype),``,
    `## Was haben wir in Arbeitsphase 1 vor?`,v(h.plan1),``,
+   `## Was bedeutet Pause für uns? (Haptische Kreativmethode)`,v(h.pauseMeaning),``,
    `## Was haben wir in Arbeitsphase 2 vor?`,v(h.plan2),``,
    `## Was kommt in unser Ergebnis?`,v(h.notes),``,
    `## Wer macht was?`,`- Navigator*in: ${v(h.rTime)}`,`- Spurensicherung: ${v(h.rBuild)}`,`- Detektiv*in: ${v(h.rText)}`,`- Stimme der Abwesenden: ${v(h.rPitch)}`,``,
    `## Was machen wir später?`,v(h.parking),``,
-   `## Was muss das nächste Team wissen?`,v(h.handover)].join('\n');
+   `## Was muss das nächste Team wissen?`,v(h.handover),``,
+   `## Feedback: Wie können wir die Hackathons verbessern?`,v(h.feedback)].join('\n');
   dl('hackathon-'+m.short.replace(/\./g,'')+'-ergebnis.txt',txt,'text/plain;charset=utf-8');
   msg('Ergebnis gespeichert.');
 }
