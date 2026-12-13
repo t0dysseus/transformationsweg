@@ -22,10 +22,13 @@ const DREHBUCH = [
   [47,   "titel", ""],
   [52,   "kamerafahrt", false], [52, "zoom", 1.0, 1],
   // Generatoren
-  [54,   "blitz"], [54, "karten", true], [54, "titel", "Unsere Generatoren"],
-  [58,   "gross", 1], [58, "titel", "Möbius-Generator"],
-  [62,   "blitz"], [62, "gross", 2], [62, "titel", "Plakat-Generator"],
-  [66,   "blitz"], [66, "gross", 3], [66, "titel", "Kompetenznachweis-Generator"],
+  [54,   "blitz"], [54, "karten", true], [54, "titel", "Unsere Werkzeuge"],
+  [56,   "gross", 0], [56, "titel", "Der Transformationsweg"],
+  [57.5, "tasteImFrame", "s", 0],    // Taste, Fenster (0 = erstes)
+  [59,   "titel", ""],
+  [62,   "blitz"], [62, "gross", 1], [62, "titel", "Möbius-Generator"],
+  [65,   "blitz"], [65, "gross", 2], [65, "titel", "Plakat-Generator"],
+  [68,   "blitz"], [68, "gross", 3], [68, "titel", "Kompetenznachweis-Generator"],
   [70,   "karten", false], [70, "titel", ""],
   // Finale
   [72,   "blitz"], [72, "buchstaben", "RAUM"], [72, "zoom", 0.9, 2],
@@ -52,6 +55,7 @@ const DREHBUCH = [
   const WORT = LETTER_SEQUENCE.slice();
   let laeuft = false, t0 = 0, index = 0, plan = [], fahrt = null, grundZoom = 1, takt = 0;
   let out, duck, rauschen;
+  const benutzt = new Set(); // Fenster, die nach dem Trailer neu geladen werden
 
   // ----- Synthesizer -----
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
@@ -171,6 +175,17 @@ const DREHBUCH = [
     kamerafahrt: an => { rideTarget = an ? 1 : 0; },
     karten: an => { if (qOpen !== an) triggerQ(an); },
     gross: nr => toggleBig(nr), // 0 bis 3
+    tasteImFrame: (key, nr) => {
+      try { // klappt nur, wenn beide Seiten auf derselben Domain liegen
+        const w = cards[nr].querySelector("iframe").contentWindow;
+        const daten = { key, code: "Key" + key.toUpperCase(), keyCode: key.toUpperCase().charCodeAt(0), bubbles: true };
+        w.document.body.dispatchEvent(new w.KeyboardEvent("keydown", daten));
+        w.document.body.dispatchEvent(new w.KeyboardEvent("keyup", daten));
+        benutzt.add(nr);
+      } catch (err) {
+        console.warn("Taste im Fenster nicht möglich:", err);
+      }
+    },
     ende: () => stoppen()
   };
 
@@ -200,6 +215,8 @@ const DREHBUCH = [
   function stoppen() {
     laeuft = false;
     out.disconnect();
+    benutzt.forEach(nr => { cards[nr].querySelector("iframe").src = LINKS[nr].url; });
+    benutzt.clear();
     sperre.style.display = blende.style.display = titel.style.display = blitz.style.display = "none";
     grundzustand();
   }
