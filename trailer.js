@@ -1,5 +1,15 @@
 /* Trailer (1:30): Leertaste startet, Leertaste oder Esc bricht ab */
 
+// ===== SCHALTER: true = an, false = aus =====
+const SCHALTER = {
+  regen: true,      // Code-Regen
+  wackeln: true,    // Einschlag mit Farbsplit
+  balken: true,     // Kinobalken
+  glow: true,       // Leuchten ums Band
+  warp: true,       // Sternentunnel
+  partikel: true    // Schlusstitel setzt sich aus Partikeln zusammen
+};
+
 // ===== DREHBUCH: [Sekunde, Aktion, Wert, Dauer] =====  (ein Takt = 2 s)
 const DREHBUCH = [
   // Prolog
@@ -38,9 +48,12 @@ const DREHBUCH = [
   // Finale
   [72,   "blitz"], [72, "buchstaben", "RAUM"], [72, "zoom", 0.9, 2],
   [76,   "titel", "Räume für jeden"],
-  [84,   "blitz"], [84, "titel", "Transformationsweg"], [84, "zoom", 1.2, 5],
+  [84,   "blitz"], [84, "titel", ""], [84, "partikel", "TRANSFORMATIONSWEG"], [84, "zoom", 1.2, 5],
   [87,   "ausblenden", 3],
-  [90.5, "ende"]
+  // Neue Effekte ("ende" entfällt: Schlussbild bleibt bis zur Leertaste stehen)
+  [ 0, "balken", true], [54, "balken", false], [72, "balken", true],
+  [ 8, "glow", true], [54, "glow", false], [72, "glow", true], [87, "glow", false],
+  [44, "warp", true], [52, "warp", false]
 ];
 
 // ===== Abspiel-Logik und Sound =====
@@ -231,10 +244,97 @@ const DREHBUCH = [
   let einschlaege = [];
   function einschlagBild(jetzt) {
     while (einschlaege.length > 1 && einschlaege[1] <= jetzt) einschlaege.shift();
-    const k = einschlaege[0] <= jetzt ? Math.exp(-(jetzt - einschlaege[0]) * 5) : 0;
+    const k = SCHALTER.wackeln && einschlaege[0] <= jetzt ? Math.exp(-(jetzt - einschlaege[0]) * 5) : 0;
     const dx = (Math.random() - 0.5) * 30 * k, dy = (Math.random() - 0.5) * 30 * k;
     canvas.style.transform = "translate(" + dx + "px," + dy + "px)";
     titel.style.textShadow = (14 * k) + "px 0 #ff2a6d," + (-14 * k) + "px 0 #05d9e8,0 0 14px #000,0 0 30px var(--neon)";
+  }
+
+  // 5) Kinobalken
+  const balken = ["top", "bottom"].map(seite => el("left:0;right:0;height:9vh;" + seite + ":0;z-index:45;background:#000;transition:transform .8s"));
+  const balkenZeigen = an => balken.forEach((b, i) => { b.style.transform = an ? "none" : "translateY(" + (i ? 100 : -100) + "%)"; });
+
+  // 6) Glow: kleines, unscharfes Abbild der 3D-Szene darübergelegt
+  const ebene = css => {
+    const c = document.createElement("canvas");
+    c.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none;" + css;
+    document.body.appendChild(c);
+    return c;
+  };
+  const glow = ebene("z-index:1;mix-blend-mode:screen;filter:blur(12px) brightness(2)");
+  const glowStift = glow.getContext("2d");
+  let glowAn = false;
+  function glowBild() {
+    glow.style.display = glowAn ? "block" : "none";
+    if (!glowAn) return;
+    glowStift.drawImage(canvas, 0, 0, glow.width, glow.height);
+    glow.style.transform = canvas.style.transform;
+  }
+
+  // 7) Warp: Sterne rasen aus der Mitte nach außen
+  const warp = ebene("z-index:3;mix-blend-mode:screen");
+  const warpStift = warp.getContext("2d");
+  let sterne = [];
+  function warpBild() {
+    if (warp.style.display === "none") return;
+    const w = warp.width, h = warp.height;
+    warpStift.clearRect(0, 0, w, h);
+    warpStift.strokeStyle = "#bfefff";
+    sterne.forEach(st => {
+      const alt = st.r;
+      st.r = st.r * 1.09 + 1;
+      warpStift.lineWidth = st.r / w * 4;
+      warpStift.beginPath();
+      warpStift.moveTo(w / 2 + Math.cos(st.a) * alt, h / 2 + Math.sin(st.a) * alt);
+      warpStift.lineTo(w / 2 + Math.cos(st.a) * st.r, h / 2 + Math.sin(st.a) * st.r);
+      warpStift.stroke();
+      if (st.r > w * 0.7) st.r = 30 + Math.random() * 80;
+    });
+  }
+
+  // 8) Partikel fliegen zusammen und bilden den Schlusstitel
+  const staub = ebene("z-index:46");
+  const staubStift = staub.getContext("2d");
+  let teilchen = [];
+  function partikelText(wortlaut) {
+    const w = staub.width = innerWidth, h = staub.height = innerHeight;
+    // Text unsichtbar zeichnen und merken, wo Pixel liegen
+    staubStift.font = "700 100px sans-serif";
+    const groesse = Math.min(h * 0.2, 90 * w / staubStift.measureText(wortlaut).width);
+    staubStift.font = "700 " + groesse + "px sans-serif";
+    staubStift.textAlign = "center"; staubStift.textBaseline = "middle";
+    staubStift.fillText(wortlaut, w / 2, h / 2);
+    const pixel = staubStift.getImageData(0, 0, w, h).data;
+    const schritt = Math.max(3, Math.round(groesse / 28));
+    teilchen = [];
+    for (let y = 0; y < h; y += schritt)
+      for (let x = 0; x < w; x += schritt)
+        if (pixel[(y * w + x) * 4 + 3] > 128)
+          teilchen.push({ x: Math.random() * w, y: Math.random() * h, zx: x, zy: y, tempo: 0.03 + Math.random() * 0.06, punkt: schritt * 0.7 });
+    staub.style.display = "block";
+  }
+  function partikelBild() {
+    if (staub.style.display === "none") return;
+    staubStift.clearRect(0, 0, staub.width, staub.height);
+    staubStift.fillStyle = "#e8fbff";
+    teilchen.forEach(p => {
+      p.x += (p.zx - p.x) * p.tempo; // jedes Bild ein Stück näher ans Ziel
+      p.y += (p.zy - p.y) * p.tempo;
+      staubStift.fillRect(p.x, p.y, p.punkt, p.punkt);
+    });
+  }
+
+  function effekteStart() {
+    glow.width = Math.ceil(innerWidth / 4); glow.height = Math.ceil(innerHeight / 4);
+    warp.width = innerWidth; warp.height = innerHeight;
+    sterne = Array.from({ length: 160 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random() * innerWidth * 0.6 }));
+    balken.forEach(b => { b.style.display = "block"; });
+    balkenZeigen(false);
+  }
+  function effekteStopp() {
+    glowAn = false;
+    glow.style.display = warp.style.display = staub.style.display = "none";
+    balken.forEach(b => { b.style.display = "none"; });
   }
 
   // ----- Regie -----
@@ -252,7 +352,11 @@ const DREHBUCH = [
       text = neu; textAb = neu ? audioCtx.currentTime : 0;
       titel.textContent = "";
     },
-    regen: an => { regen.style.opacity = an ? 0.55 : 0; },
+    regen: an => { regen.style.opacity = an && SCHALTER.regen ? 0.55 : 0; },
+    balken: an => balkenZeigen(an && SCHALTER.balken),
+    glow: an => { glowAn = an && SCHALTER.glow; },
+    warp: an => { warp.style.display = an && SCHALTER.warp ? "block" : "none"; },
+    partikel: wortlaut => { SCHALTER.partikel ? partikelText(wortlaut) : AKTIONEN.titel(wortlaut); },
     zoom: (ziel, sek) => {
       if (!sek) { grundZoom = ziel; fahrt = null; }
       else fahrt = { von: grundZoom, ziel, ab: audioCtx.currentTime, sek };
@@ -301,6 +405,7 @@ const DREHBUCH = [
     grundzustand();
     soundStart();
     einschlaege = []; regenStart(); regen.style.opacity = 0; regen.style.display = "block";
+    effekteStart();
     plan = [...DREHBUCH].sort((a, b) => a[0] - b[0]);
     index = 0; takt = 0; t0 = audioCtx.currentTime + 0.15; laeuft = true;
     sperre.style.display = blende.style.display = titel.style.display = blitz.style.display = "block";
@@ -311,6 +416,7 @@ const DREHBUCH = [
   function stoppen() {
     laeuft = false;
     out.disconnect();
+    effekteStopp();
     regen.style.display = "none"; canvas.style.transform = ""; textAb = 0;
     benutzt.forEach(nr => { cards[nr].querySelector("iframe").src = LINKS[nr].url; });
     benutzt.clear();
@@ -325,8 +431,11 @@ const DREHBUCH = [
     while (takt < 45 && takt * 2 < t + 0.3) { spieleTakt(takt, t0 + takt * 2); takt++; }
     while (laeuft && index < plan.length && plan[index][0] <= t) {
       const [, name, wert, dauer] = plan[index++];
-      if (AKTIONEN[name]) AKTIONEN[name](wert, dauer);
-      else console.warn("Unbekannte Aktion:", name);
+      try { // ein Fehler in einer Aktion hält den Trailer nicht an
+        AKTIONEN[name](wert, dauer);
+      } catch (err) {
+        console.warn("Aktion übersprungen:", name, err);
+      }
     }
     if (!laeuft) return;
     if (fahrt) {
@@ -340,6 +449,7 @@ const DREHBUCH = [
     zf = grundZoom * (1 - 0.07 * puls);
     canvas.style.filter = "brightness(" + (1 + 0.6 * puls) + ")";
     regenBild(jetzt); titelBild(jetzt); einschlagBild(jetzt);
+    glowBild(); warpBild(); partikelBild();
     requestAnimationFrame(tick);
   }
 
