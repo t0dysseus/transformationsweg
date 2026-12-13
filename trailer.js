@@ -7,7 +7,11 @@ const SCHALTER = {
   balken: true,     // Kinobalken
   glow: true,       // Leuchten ums Band
   warp: true,       // Sternentunnel
-  partikel: true    // Schlusstitel setzt sich aus Partikeln zusammen
+  partikel: true,   // Schlusstitel setzt sich aus Partikeln zusammen
+  glitch: true,     // Bildstörung vor Szenenwechseln
+  welle: true,      // Schockwelle bei jedem Boom
+  terminal: true,   // getippte Hacker-Zeilen
+  echo: true        // Nachleuchten hinter dem Band
 };
 
 // ===== DREHBUCH: [Sekunde, Aktion, Wert, Dauer] =====  (ein Takt = 2 s)
@@ -21,6 +25,12 @@ const DREHBUCH = [
   [43.6, "schwarz"], [44, "einblenden", 0.05],   // kurzes Loch vor dem Drop
   [44, "regen", true], [52, "regen", false],
   [84, "regen", true],
+  // Glitch: Wert = Dauer in Sekunden
+  [23.5, "glitch", 0.5], [43, "glitch", 0.6], [53.5, "glitch", 0.5], [71.5, "glitch", 0.5],
+  [2, "terminal", "> verbindung wird aufgebaut ..."], [7.5, "terminal", ""],
+  [24.5, "terminal", "> hack_format.start()"], [30, "terminal", ""],
+  [44.5, "terminal", "> zugang gewährt"], [49, "terminal", ""],
+  [16, "echo", true], [24, "echo", false], [72, "echo", true], [84, "echo", false],
   // Akt 1: Möbiusband
   [ 8,   "blitz"], [ 8, "titel", "Das Möbiusband"], [ 8, "zoom", 0.85, 1], [ 8, "verdrillung", 0],
   [12,   "titel", ""], [12, "verdrillung", 3],
@@ -324,7 +334,65 @@ const DREHBUCH = [
     });
   }
 
+  // 9) Glitch: verschobene Streifen der 3D-Szene
+  const stoer = ebene("z-index:3");
+  const stoerStift = stoer.getContext("2d");
+  let stoerBis = 0;
+  function glitchBild(jetzt) {
+    const an = jetzt < stoerBis;
+    stoer.style.display = an ? "block" : "none";
+    if (!an) return;
+    const w = stoer.width, h = stoer.height, f = canvas.height / h;
+    stoerStift.clearRect(0, 0, w, h);
+    for (let i = 0; i < 9; i++) {
+      const y = Math.random() * h, hoehe = 4 + Math.random() * 40, dx = (Math.random() - 0.5) * 160;
+      stoerStift.drawImage(canvas, 0, y * f, canvas.width, hoehe * f, dx, y, w, hoehe);
+      stoerStift.fillStyle = i % 2 ? "rgba(255,42,109,.25)" : "rgba(5,217,232,.25)";
+      stoerStift.fillRect(dx, y, w, 2);
+    }
+  }
+
+  // 10) Schockwelle: ein Ring läuft vom Zentrum nach außen
+  const welle = ebene("z-index:43");
+  const welleStift = welle.getContext("2d");
+  function welleBild(jetzt) {
+    const w = welle.width, h = welle.height, alter = jetzt - einschlaege[0];
+    welleStift.clearRect(0, 0, w, h);
+    if (!SCHALTER.welle || !(alter >= 0 && alter < 0.9)) return;
+    welleStift.strokeStyle = "rgba(160,235,255," + (1 - alter / 0.9) + ")";
+    welleStift.lineWidth = 2 + 22 * (1 - alter / 0.9);
+    welleStift.beginPath();
+    welleStift.arc(w / 2, h / 2, alter * w * 0.8, 0, Math.PI * 2);
+    welleStift.stroke();
+  }
+
+  // 11) Terminal: Text wird Zeichen für Zeichen getippt
+  const konsole = el("left:4vw;top:12vh;z-index:46;font:600 clamp(14px,2vw,24px) monospace;color:#4cc9f0;text-shadow:0 0 8px #4cc9f0");
+  let zeile = "", zeileAb = 0;
+  function terminalBild(jetzt) {
+    const n = Math.floor((jetzt - zeileAb) * 24);
+    konsole.textContent = zeile ? zeile.slice(0, n) + (Math.floor(jetzt * 3) % 2 ? "█" : "") : "";
+  }
+
+  // 12) Echo: helle Pixel früherer Bilder verblassen langsam
+  const echo = ebene("z-index:1;mix-blend-mode:screen");
+  const echoStift = echo.getContext("2d");
+  let echoAn = false;
+  function echoBild() {
+    echo.style.display = echoAn ? "block" : "none";
+    if (!echoAn) return;
+    echoStift.globalCompositeOperation = "source-over";
+    echoStift.fillStyle = "rgba(0,0,0,.12)"; // kleiner = längere Spur
+    echoStift.fillRect(0, 0, echo.width, echo.height);
+    echoStift.globalCompositeOperation = "lighten";
+    echoStift.drawImage(canvas, 0, 0, echo.width, echo.height);
+  }
+
   function effekteStart() {
+    stoer.width = welle.width = innerWidth; stoer.height = welle.height = innerHeight;
+    echo.width = Math.ceil(innerWidth / 2); echo.height = Math.ceil(innerHeight / 2);
+    stoerBis = 0; zeile = ""; echoAn = false;
+    welle.style.display = konsole.style.display = "block";
     glow.width = Math.ceil(innerWidth / 4); glow.height = Math.ceil(innerHeight / 4);
     warp.width = innerWidth; warp.height = innerHeight;
     sterne = Array.from({ length: 160 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random() * innerWidth * 0.6 }));
@@ -332,6 +400,8 @@ const DREHBUCH = [
     balkenZeigen(false);
   }
   function effekteStopp() {
+    echoAn = false;
+    [stoer, welle, echo, konsole].forEach(e => { e.style.display = "none"; });
     glowAn = false;
     glow.style.display = warp.style.display = staub.style.display = "none";
     balken.forEach(b => { b.style.display = "none"; });
@@ -351,6 +421,12 @@ const DREHBUCH = [
     titel: neu => {
       text = neu; textAb = neu ? audioCtx.currentTime : 0;
       titel.textContent = "";
+    },
+    glitch: sek => { if (SCHALTER.glitch) stoerBis = audioCtx.currentTime + sek; },
+    terminal: neu => { zeile = SCHALTER.terminal ? neu : ""; zeileAb = audioCtx.currentTime; },
+    echo: an => {
+      if (an) echoStift.clearRect(0, 0, echo.width, echo.height);
+      echoAn = an && SCHALTER.echo;
     },
     regen: an => { regen.style.opacity = an && SCHALTER.regen ? 0.55 : 0; },
     balken: an => balkenZeigen(an && SCHALTER.balken),
@@ -450,6 +526,7 @@ const DREHBUCH = [
     canvas.style.filter = "brightness(" + (1 + 0.6 * puls) + ")";
     regenBild(jetzt); titelBild(jetzt); einschlagBild(jetzt);
     glowBild(); warpBild(); partikelBild();
+    glitchBild(jetzt); welleBild(jetzt); terminalBild(jetzt); echoBild();
     requestAnimationFrame(tick);
   }
 
