@@ -6,6 +6,11 @@ const DREHBUCH = [
   [ 0,   "schwarz"], [ 0, "zoom", 1.9, 0], [ 0.3, "einblenden", 6], [ 0.3, "zoom", 1.15, 8],
   [ 1,   "titel", "Was, wenn ein Weg …"],
   [ 4.5, "titel", "… keine Rückseite hat?"],
+  // Effekte
+  [ 0, "regen", true], [ 8, "regen", false],
+  [43.6, "schwarz"], [44, "einblenden", 0.05],   // kurzes Loch vor dem Drop
+  [44, "regen", true], [52, "regen", false],
+  [84, "regen", true],
   // Akt 1: Möbiusband
   [ 8,   "blitz"], [ 8, "titel", "Das Möbiusband"], [ 8, "zoom", 0.85, 1], [ 8, "verdrillung", 0],
   [12,   "titel", ""], [12, "verdrillung", 3],
@@ -120,6 +125,7 @@ const DREHBUCH = [
     }));
   }
   function boom(t) {
+    einschlaege.push(t);
     kick(t, 1.2);
     ton(t, 28, 3, 0.7, "sine", 200, out);
     noise(t, 2, 0.3, "lowpass", 900, 0, hall);
@@ -134,6 +140,11 @@ const DREHBUCH = [
   // Ein Takt = 2 s
   function spieleTakt(n, t) {
     const drop = n >= 22 && n < 36, pause = n === 20 || n === 21, finale = n >= 36 && n < 42;
+    // 4) Kurze Stille direkt vor dem Drop
+    if (n === 21) {
+      out.gain.setTargetAtTime(0, t + 1.6, 0.02);
+      out.gain.setValueAtTime(0.85, t + 1.99);
+    }
     // Liegender Grundton
     if (n % 2 === 0 && n < 43) [-8, 8].forEach(d => ton(t, 28, 4.4, 0.14, "sawtooth", 220, duck, d));
     if ([4, 12, 22, 27, 31, 36, 42].includes(n)) boom(t);
@@ -182,6 +193,50 @@ const DREHBUCH = [
     schlaege = [];
   }
 
+  // ----- Effekte -----
+  // 1) Code-Regen: pro Spalte fällt ein Zeichen, alte verblassen
+  const regen = document.createElement("canvas");
+  regen.style.cssText = "position:fixed;inset:0;z-index:44;pointer-events:none;display:none;transition:opacity .8s;opacity:0";
+  document.body.appendChild(regen);
+  const stift = regen.getContext("2d");
+  const ZEICHEN = "アカサタナハマヤラワ0123456789∞<>/{}";
+  const zufall = () => ZEICHEN[Math.random() * ZEICHEN.length | 0];
+  let tropfen = [], letzterRegen = 0;
+  function regenStart() {
+    regen.width = innerWidth; regen.height = innerHeight;
+    tropfen = Array.from({ length: Math.ceil(innerWidth / 18) }, () => -Math.random() * 40);
+  }
+  function regenBild(jetzt) {
+    if (jetzt - letzterRegen < 0.05) return; // 20 Bilder pro Sekunde
+    letzterRegen = jetzt;
+    stift.globalCompositeOperation = "destination-out"; // Spur ausblenden
+    stift.fillStyle = "rgba(0,0,0,.14)";
+    stift.fillRect(0, 0, regen.width, regen.height);
+    stift.globalCompositeOperation = "source-over";
+    stift.font = "16px monospace"; stift.fillStyle = "#4cc9f0";
+    tropfen.forEach((y, i) => {
+      stift.fillText(zufall(), i * 18, y * 18);
+      tropfen[i] = y * 18 > regen.height && Math.random() > 0.96 ? 0 : y + 1;
+    });
+  }
+  // 2) Titel entschlüsseln sich von links nach rechts
+  let text = "", textAb = 0;
+  function titelBild(jetzt) {
+    if (!textAb) return;
+    const fertig = Math.floor((jetzt - textAb) / 0.7 * text.length);
+    titel.textContent = [...text].map((z, i) => i < fertig || z === " " ? z : zufall()).join("");
+    if (fertig >= text.length) textAb = 0;
+  }
+  // 3) Einschlag: Wackeln und Farbsplit bei jedem Boom
+  let einschlaege = [];
+  function einschlagBild(jetzt) {
+    while (einschlaege.length > 1 && einschlaege[1] <= jetzt) einschlaege.shift();
+    const k = einschlaege[0] <= jetzt ? Math.exp(-(jetzt - einschlaege[0]) * 5) : 0;
+    const dx = (Math.random() - 0.5) * 30 * k, dy = (Math.random() - 0.5) * 30 * k;
+    canvas.style.transform = "translate(" + dx + "px," + dy + "px)";
+    titel.style.textShadow = (14 * k) + "px 0 #ff2a6d," + (-14 * k) + "px 0 #05d9e8,0 0 14px #000,0 0 30px var(--neon)";
+  }
+
   // ----- Regie -----
   const taste = key => dispatchEvent(new KeyboardEvent("keydown", { key }));
   const blenden = (ziel, sek = 1) => { blende.style.transition = "opacity " + sek + "s"; blende.style.opacity = ziel; };
@@ -193,10 +248,11 @@ const DREHBUCH = [
     einblenden: sek => blenden(0, sek),
     ausblenden: sek => { blenden(1, sek); out.gain.setTargetAtTime(0, audioCtx.currentTime, sek / 3); },
     blitz: () => blitz.animate([{ opacity: 0.8 }, { opacity: 0 }], { duration: 450, easing: "ease-out" }),
-    titel: text => {
-      titel.textContent = text;
-      if (text) titel.animate([{ opacity: 0, transform: "scale(1.5)" }, { opacity: 1, transform: "scale(1)" }], { duration: 350, easing: "cubic-bezier(.2,1,.3,1)" });
+    titel: neu => {
+      text = neu; textAb = neu ? audioCtx.currentTime : 0;
+      titel.textContent = "";
     },
+    regen: an => { regen.style.opacity = an ? 0.55 : 0; },
     zoom: (ziel, sek) => {
       if (!sek) { grundZoom = ziel; fahrt = null; }
       else fahrt = { von: grundZoom, ziel, ab: audioCtx.currentTime, sek };
@@ -244,6 +300,7 @@ const DREHBUCH = [
     playNodeSound = playDockSound = () => {}; // im Trailer stumm
     grundzustand();
     soundStart();
+    einschlaege = []; regenStart(); regen.style.opacity = 0; regen.style.display = "block";
     plan = [...DREHBUCH].sort((a, b) => a[0] - b[0]);
     index = 0; takt = 0; t0 = audioCtx.currentTime + 0.15; laeuft = true;
     sperre.style.display = blende.style.display = titel.style.display = blitz.style.display = "block";
@@ -254,6 +311,7 @@ const DREHBUCH = [
   function stoppen() {
     laeuft = false;
     out.disconnect();
+    regen.style.display = "none"; canvas.style.transform = ""; textAb = 0;
     benutzt.forEach(nr => { cards[nr].querySelector("iframe").src = LINKS[nr].url; });
     benutzt.clear();
     sperre.style.display = blende.style.display = titel.style.display = blitz.style.display = "none";
@@ -281,6 +339,7 @@ const DREHBUCH = [
     const puls = schlaege[0] <= jetzt ? Math.exp(-(jetzt - schlaege[0]) * 10) : 0;
     zf = grundZoom * (1 - 0.07 * puls);
     canvas.style.filter = "brightness(" + (1 + 0.6 * puls) + ")";
+    regenBild(jetzt); titelBild(jetzt); einschlagBild(jetzt);
     requestAnimationFrame(tick);
   }
 
