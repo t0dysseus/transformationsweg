@@ -11,7 +11,12 @@ const SCHALTER = {
   glitch: true,     // Bildstörung vor Szenenwechseln
   welle: true,      // Schockwelle bei jedem Boom
   terminal: true,   // getippte Hacker-Zeilen
-  echo: true        // Nachleuchten hinter dem Band
+  echo: true,       // Nachleuchten hinter dem Band
+  sterne: true,     // 3D-Sternenwolke, dehnt sich beim Boom
+  druckwelle: true, // Kopien des Bandes fliegen nach außen
+  lichtstreif: true,// Kino-Linsenreflex auf jeder Kick
+  filmlook: true,   // Korn und dunkle Ränder
+  vollbild: true    // Vollbild ohne Mauszeiger beim Start
 };
 
 // ===== DREHBUCH: [Sekunde, Aktion, Wert, Dauer] =====  (ein Takt = 2 s)
@@ -388,7 +393,78 @@ const DREHBUCH = [
     echoStift.drawImage(canvas, 0, 0, echo.width, echo.height);
   }
 
+  // 13) 3D-Sternenwolke in der Three.js-Szene
+  const orte = new Float32Array(20000 * 3);
+  for (let i = 0; i < orte.length; i += 3) {
+    // gleichmäßig in alle Richtungen verteilt
+    const v = new THREE.Vector3().setFromSphericalCoords(2.5 + Math.random() * 12, Math.acos(2 * Math.random() - 1), Math.random() * Math.PI * 2);
+    orte.set([v.x, v.y, v.z], i);
+  }
+  const wolkeGeo = new THREE.BufferGeometry();
+  wolkeGeo.setAttribute("position", new THREE.BufferAttribute(orte, 3));
+  const wolke = new THREE.Points(wolkeGeo, new THREE.PointsMaterial({ color: 0x4cc9f0, size: 0.035, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+  wolke.visible = false; scene.add(wolke);
+
+  // 14) Druckwelle: drei Kopien des Bandes wachsen und verblassen
+  const geister = [0, 1, 2].map(() => {
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x4cc9f0, wireframe: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.visible = false; m.frustumCulled = false; group.add(m);
+    return m;
+  });
+
+  function raumBild(jetzt) {
+    const alter = jetzt - einschlaege[0];
+    const stoss = alter >= 0 ? Math.exp(-alter * 3) : 0;
+    wolke.visible = SCHALTER.sterne;
+    wolke.rotation.y = jetzt * 0.05;
+    wolke.scale.setScalar(1 + 0.3 * stoss);
+    geister.forEach((m, i) => {
+      const a = alter - i * 0.14;
+      m.visible = SCHALTER.druckwelle && a >= 0 && a < 0.9;
+      if (!m.visible) return;
+      m.scale.setScalar(1 + a * 1.8);
+      m.material.opacity = 0.5 * (1 - a / 0.9);
+    });
+  }
+
+  // 15) Lichtstreif wie bei einer Kinolinse
+  const streif = el("left:0;right:0;top:50%;height:4px;z-index:43;background:linear-gradient(90deg,transparent,#4cc9f0 25%,#fff 50%,#4cc9f0 75%,transparent);box-shadow:0 0 30px 8px rgba(76,201,240,.6)");
+
+  // 16) Filmlook: dunkle Ränder und bewegtes Korn
+  const rand = el("inset:0;z-index:42;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75))");
+  const korn = el("inset:-100px;z-index:42;opacity:.07");
+  const muster = document.createElement("canvas");
+  muster.width = muster.height = 128;
+  const bild = muster.getContext("2d").createImageData(128, 128);
+  for (let i = 0; i < bild.data.length; i += 4) {
+    bild.data[i] = bild.data[i + 1] = bild.data[i + 2] = Math.random() * 255;
+    bild.data[i + 3] = 255;
+  }
+  muster.getContext("2d").putImageData(bild, 0, 0);
+  korn.style.backgroundImage = "url(" + muster.toDataURL() + ")";
+
+  function kinoBild(puls) {
+    streif.style.opacity = SCHALTER.lichtstreif ? puls * 0.55 : 0;
+    korn.style.transform = "translate(" + Math.random() * 90 + "px," + Math.random() * 90 + "px)";
+  }
+
+  // Größen neu setzen, z. B. beim Wechsel ins Vollbild
+  addEventListener("resize", () => {
+    if (!laeuft) return;
+    regenStart();
+    stoer.width = welle.width = warp.width = innerWidth;
+    stoer.height = welle.height = warp.height = innerHeight;
+    glow.width = Math.ceil(innerWidth / 4); glow.height = Math.ceil(innerHeight / 4);
+    echo.width = Math.ceil(innerWidth / 2); echo.height = Math.ceil(innerHeight / 2);
+  });
+
   function effekteStart() {
+    streif.style.display = "block";
+    rand.style.display = korn.style.display = SCHALTER.filmlook ? "block" : "none";
+    if (SCHALTER.vollbild) {
+      sperre.style.cursor = "none";
+      document.documentElement.requestFullscreen?.()?.catch(() => {});
+    }
     stoer.width = welle.width = innerWidth; stoer.height = welle.height = innerHeight;
     echo.width = Math.ceil(innerWidth / 2); echo.height = Math.ceil(innerHeight / 2);
     stoerBis = 0; zeile = ""; echoAn = false;
@@ -401,7 +477,9 @@ const DREHBUCH = [
   }
   function effekteStopp() {
     echoAn = false;
-    [stoer, welle, echo, konsole].forEach(e => { e.style.display = "none"; });
+    wolke.visible = false;
+    geister.forEach(m => { m.visible = false; });
+    [stoer, welle, echo, konsole, streif, rand, korn].forEach(e => { e.style.display = "none"; });
     glowAn = false;
     glow.style.display = warp.style.display = staub.style.display = "none";
     balken.forEach(b => { b.style.display = "none"; });
@@ -527,6 +605,7 @@ const DREHBUCH = [
     regenBild(jetzt); titelBild(jetzt); einschlagBild(jetzt);
     glowBild(); warpBild(); partikelBild();
     glitchBild(jetzt); welleBild(jetzt); terminalBild(jetzt); echoBild();
+    raumBild(jetzt); kinoBild(puls);
     requestAnimationFrame(tick);
   }
 
