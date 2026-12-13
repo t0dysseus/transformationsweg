@@ -54,7 +54,8 @@ const DREHBUCH = [
 
   const WORT = LETTER_SEQUENCE.slice();
   let laeuft = false, t0 = 0, index = 0, plan = [], fahrt = null, grundZoom = 1, takt = 0;
-  let out, duck, rauschen;
+  let out, duck, rauschen, zerre, hall, schlaege = [];
+  const toene = [playNodeSound, playDockSound]; // Klicktöne der Seite
   const benutzt = new Set(); // Fenster, die nach dem Trailer neu geladen werden
 
   // ----- Synthesizer -----
@@ -74,11 +75,11 @@ const DREHBUCH = [
     o.connect(f); f.connect(huelle(t, peak, len, ziel));
     o.start(t); o.stop(t + len + 0.05);
   }
-  function noise(t, len, peak, typ, freq, bisFreq) {
+  function noise(t, len, peak, typ, freq, bisFreq, ziel = out) {
     const s = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter();
     s.buffer = rauschen; s.loop = true; f.type = typ;
     f.frequency.setValueAtTime(freq, t);
-    const g = huelle(t, peak, len, out);
+    const g = huelle(t, peak, len, ziel);
     if (bisFreq) { // Riser: anschwellen
       f.frequency.exponentialRampToValueAtTime(bisFreq, t + len);
       g.gain.cancelScheduledValues(t);
@@ -89,59 +90,96 @@ const DREHBUCH = [
     s.connect(f); f.connect(g);
     s.start(t); s.stop(t + len + 0.05);
   }
-  function kick(t, peak = 0.9) {
+  // Dunkel und filmisch: tiefes E, wenige Töne, viel Raum
+  function kick(t, peak = 1) {
     const o = audioCtx.createOscillator();
-    o.frequency.setValueAtTime(160, t);
-    o.frequency.exponentialRampToValueAtTime(43, t + 0.13);
-    o.connect(huelle(t, peak, 0.4, out));
-    o.start(t); o.stop(t + 0.45);
-    duck.gain.setValueAtTime(0.25, t); // Sidechain-Pumpen
-    duck.gain.linearRampToValueAtTime(1, t + 0.3);
+    o.frequency.setValueAtTime(140, t);
+    o.frequency.exponentialRampToValueAtTime(41, t + 0.12);
+    o.connect(huelle(t, peak, 0.6, out));
+    o.start(t); o.stop(t + 0.65);
+    duck.gain.setValueAtTime(0.3, t); // Sidechain-Pumpen
+    duck.gain.linearRampToValueAtTime(1, t + 0.35);
+    schlaege.push(t);
+  }
+  function snare(t, peak = 0.55) {
+    noise(t, 0.25, peak, "bandpass", 1500, 0, out);
+    noise(t, 0.25, peak * 0.7, "bandpass", 1500, 0, hall);
+    ton(t, 50, 0.15, peak * 0.5, "triangle", 900, out);
+  }
+  // "Braam": breiter Blechbläser-Stoß
+  function braam(t, peak = 0.16) {
+    [28, 40, 47].forEach(n => [-14, 0, 14].forEach(d => {
+      const o = audioCtx.createOscillator(), f = audioCtx.createBiquadFilter();
+      o.type = "sawtooth"; o.frequency.value = hz(n); o.detune.value = d;
+      f.type = "lowpass"; f.frequency.setValueAtTime(120, t);
+      f.frequency.exponentialRampToValueAtTime(1800, t + 0.25);
+      f.frequency.exponentialRampToValueAtTime(150, t + 2.8);
+      const g = huelle(t, peak, 3, out);
+      o.connect(f); f.connect(g); g.connect(hall);
+      o.start(t); o.stop(t + 3.1);
+    }));
   }
   function boom(t) {
-    kick(t, 1.1);
-    ton(t, 28, 2.5, 0.6, "sine", 200, out);
-    noise(t, 1.6, 0.35, "lowpass", 3000);
+    kick(t, 1.2);
+    ton(t, 28, 3, 0.7, "sine", 200, out);
+    noise(t, 2, 0.3, "lowpass", 900, 0, hall);
+    braam(t);
   }
+  const bass = (t, n, len, cutoff) => {
+    ton(t, n, len, 0.3, "sawtooth", cutoff, zerre, -10);
+    ton(t, n, len, 0.3, "sawtooth", cutoff, zerre, 10);
+    ton(t, n, len, 0.4, "sine", 300);
+  };
 
-  // Ein Takt (4 Schläge zu 0,5 s), Akkorde Em, C, G, D
+  // Ein Takt = 2 s
   function spieleTakt(n, t) {
-    const grund = [40, 36, 43, 38][n % 4], moll = n % 4 === 0;
-    const akkord = [0, moll ? 3 : 4, 7].map(i => grund + 24 + i);
-    const drop = n >= 22 && n < 36, pause = n === 20 || n === 21;
-    if (n < 45) akkord.forEach(a => [-12, 12].forEach(d => ton(t, a, 2.2, drop ? 0.05 : 0.035, "sawtooth", drop ? 3000 : 900, duck, d)));
+    const drop = n >= 22 && n < 36, pause = n === 20 || n === 21, finale = n >= 36 && n < 42;
+    // Liegender Grundton
+    if (n % 2 === 0 && n < 43) [-8, 8].forEach(d => ton(t, 28, 4.4, 0.14, "sawtooth", 220, duck, d));
     if ([4, 12, 22, 27, 31, 36, 42].includes(n)) boom(t);
-    if (n < 4) { kick(t, 0.6); kick(t + 0.3, 0.35); }
-    if (n === 3 || n === 11) noise(t, 2, 0.25, "highpass", 300, 7000);
-    if (n === 20) noise(t, 4, 0.4, "highpass", 200, 9000);
-    if (n === 21) for (let i = 0; i < 16; i++) noise(t + i * 0.125 * (i < 14 ? 1 : 0.99), 0.1, 0.08 + i * 0.015, "bandpass", 1800);
-    if (n >= 4 && n < 42 && !pause) {
-      for (let b = 0; b < 4; b++) {
-        const s = t + b * 0.5;
-        if (n < 36 || b % 2 === 0) kick(s);
-        noise(s + 0.25, 0.09, 0.12, "highpass", 8000);
-        if (drop) { noise(s + 0.125, 0.04, 0.06, "highpass", 9000); noise(s + 0.375, 0.04, 0.06, "highpass", 9000); }
-        if (n >= 12 && n < 36 && b % 2) noise(s, 0.22, 0.4, "bandpass", 1600);
-        if (n < 36) {
-          ton(s + 0.25, grund, 0.22, 0.3, "sawtooth", drop ? 900 : 450);
-          ton(s + 0.25, grund - 12, 0.22, 0.35, "sine");
-        }
-      }
+    if (n < 4) { kick(t, 0.7); kick(t + 0.33, 0.4); }
+    if (n === 3 || n === 11) noise(t, 2, 0.2, "bandpass", 150, 4000);
+    if (n === 20) noise(t, 4, 0.45, "bandpass", 100, 6000);
+    if (n === 21) [0, 0.5, 1, 1.25, 1.5, 1.625].forEach((d, i) => kick(t + d, 0.4 + i * 0.1));
+    // Pulsierender Bass: fast nur E, am Taktende ein F
+    if (n >= 4 && n < 36 && !pause)
+      for (let i = 0; i < 8; i++) bass(t + i * 0.25, i === 7 && n % 2 ? 29 : 28, 0.23, drop ? 900 : 180 + n * 18);
+    if (n >= 4 && n < 12) { kick(t); kick(t + 1.25, 0.8); }
+    if (n >= 12 && n < 36 && !pause) { // gebrochener Beat
+      kick(t); kick(t + 0.75, 0.7); kick(t + 1.25, 0.9); snare(t + 0.5); snare(t + 1.5);
+      if (drop) for (let i = 0; i < 8; i++) noise(t + i * 0.25, 0.05, i % 2 ? 0.1 : 0.05, "highpass", 7000);
     }
-    if (n >= 12 && n < 42 && !pause)
-      for (let i = 0; i < 16; i++) ton(t + i * 0.125, akkord[i % 3] + (i % 8 > 3 ? 24 : 12), 0.12, drop ? 0.07 : 0.04, "square", 3500);
-    if (drop) [[0, 2], [0.75, 1], [1.5, 0]].forEach(([d, i]) => [-9, 9].forEach(c => ton(t + d, akkord[i] + 12, 0.6, 0.09, "sawtooth", 4000, duck, c)));
+    // Finale: halbes Tempo mit Streicherfläche
+    if (finale) {
+      kick(t); snare(t + 1, 0.7);
+      const akkord = n < 38 ? [52, 55, 59] : n < 40 ? [48, 52, 55] : [50, 54, 57];
+      akkord.forEach(a => [-9, 9].forEach(d => ton(t, a, 2.4, 0.05, "sawtooth", 1400, hall, d)));
+      bass(t, n < 38 ? 28 : n < 40 ? 24 : 26, 1.8, 300);
+    }
   }
 
   function soundStart() {
     const comp = audioCtx.createDynamicsCompressor();
-    comp.threshold.value = -16; comp.ratio.value = 6;
-    out = audioCtx.createGain(); out.gain.value = 0.8;
+    comp.threshold.value = -14; comp.ratio.value = 8;
+    out = audioCtx.createGain(); out.gain.value = 0.85;
     duck = audioCtx.createGain(); duck.connect(out);
     out.connect(comp); comp.connect(audioCtx.destination);
-    rauschen = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+    // Verzerrer: Obertöne machen den Bass auch auf Laptops spürbar
+    zerre = audioCtx.createWaveShaper();
+    zerre.curve = Float32Array.from({ length: 256 }, (_, i) => Math.tanh((i / 128 - 1) * 3) * 0.6);
+    zerre.connect(duck);
+    const rate = audioCtx.sampleRate;
+    rauschen = audioCtx.createBuffer(1, rate, rate);
     const d = rauschen.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // Großer Hall
+    const impuls = audioCtx.createBuffer(2, rate * 3, rate);
+    for (let c = 0; c < 2; c++) {
+      const k = impuls.getChannelData(c);
+      for (let i = 0; i < k.length; i++) k[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / k.length, 3);
+    }
+    hall = audioCtx.createConvolver(); hall.buffer = impuls; hall.connect(out);
+    schlaege = [];
   }
 
   // ----- Regie -----
@@ -203,6 +241,7 @@ const DREHBUCH = [
 
   function starten() {
     if (!ensureAudio()) return;
+    playNodeSound = playDockSound = () => {}; // im Trailer stumm
     grundzustand();
     soundStart();
     plan = [...DREHBUCH].sort((a, b) => a[0] - b[0]);
@@ -219,6 +258,7 @@ const DREHBUCH = [
     benutzt.clear();
     sperre.style.display = blende.style.display = titel.style.display = blitz.style.display = "none";
     grundzustand();
+    [playNodeSound, playDockSound] = toene;
   }
 
   function tick() {
@@ -236,8 +276,9 @@ const DREHBUCH = [
       grundZoom = fahrt.von + (fahrt.ziel - fahrt.von) * q * q * (3 - 2 * q);
       if (q === 1) fahrt = null;
     }
-    // Bild pumpt im Takt der Kick
-    const puls = t >= 8 && t < 84 && !(t >= 40 && t < 44) ? Math.exp(-(t % (t < 72 ? 0.5 : 1)) * 12) : 0;
+    // Bild pumpt mit jeder Kick
+    while (schlaege.length > 1 && schlaege[1] <= jetzt) schlaege.shift();
+    const puls = schlaege[0] <= jetzt ? Math.exp(-(jetzt - schlaege[0]) * 10) : 0;
     zf = grundZoom * (1 - 0.07 * puls);
     canvas.style.filter = "brightness(" + (1 + 0.6 * puls) + ")";
     requestAnimationFrame(tick);
