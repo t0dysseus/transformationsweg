@@ -78,7 +78,7 @@ const SCHALTER = {
     [53,   "tasteImFrame", ["g", 2]],
     [61,   "blitz"], [61, "fenster", 3],
     [62.5, "tasteImFrame", ["f", 3]],
-    [68,   "fenster", -1], [68, "frontal"], [68, "zeichen", "3"],
+    [68,   "blitz"], [68, "fenster", -1], [68, "frontal"], [68, "zeichen", "3"],
     [70.5, "zeichen", "27"],
     [73,   "zeichen", "7"],
     [76,   "bandZurueck"], [76, "titel", "inszenieren"],
@@ -109,7 +109,9 @@ const SCHALTER = {
   const kopf = el("left:0;right:0;top:3vh;z-index:48;text-align:center;padding:0 3vw;line-height:1.2;font-size:min(6vh,5.5vw);" + SCHRIFT);
   // Solange der Trailer läuft, beginnen die großen Fenster tiefer (Platz für die Überschrift)
   const kopfStil = document.createElement("style");
-  kopfStil.textContent = "body.trailer .card.big{top:13vh!important;height:84vh!important}";
+  kopfStil.textContent = "body.trailer .card.big{top:13vh!important;height:84vh!important}" +
+    // geschlossene Fenster sofort verstecken (sonst wandern sie sichtbar an ihren alten Platz)
+    "body.trailer .card:not(.big){visibility:hidden!important;opacity:0!important;transition:none!important}";
   document.head.appendChild(kopfStil);
   const gross = el("inset:0;z-index:46;align-items:center;justify-content:center;font-size:12vw;" + SCHRIFT);
   const nebentext = el("left:56vw;right:4vw;top:45vh;z-index:46;font-size:clamp(22px,3.5vw,52px);" + SCHRIFT);
@@ -349,7 +351,11 @@ const SCHALTER = {
   }
 
   function zerfallStart() {
-    teilchen = punkte(rechteck, anzahl);
+    const n = 24000; // Anzahl der Staubkörner: mehr = feiner, braucht aber mehr Leistung
+    const kachel = Math.max(3, Math.sqrt(rechteck.r.w * rechteck.r.h / n));
+    teilchen = punkte(rechteck, n);
+    // erst lückenlos wie das Bild, beim Lösen schrumpfen die Kacheln zu feinem Staub
+    teilchen.forEach(p => { p.voll = kachel + 0.5; p.fein = Math.min(2.2, kachel); p.groesse = p.voll; });
     teilchen.forEach(p => {
       const w = Math.random() * Math.PI * 2, v = 15 + Math.random() * 60;
       Object.assign(p, { vx: Math.cos(w) * v, vy: Math.sin(w) * v - 12, phase: w,
@@ -360,12 +366,13 @@ const SCHALTER = {
   // Die vorhandenen Partikel formen das Band, Stück für Stück entlang der Schleife
   function bandBauenStart() {
     if (!teilchen.length) return;
-    const start = teilchen.map(p => ({ x: p.jx, y: p.jy, farbe: p.farbe, groesse: p.groesse }));
+    const start = teilchen.map(p => ({ x: p.jx, y: p.jy, farbe: p.farbe, groesse: p.jg || p.groesse }));
     start.sort(() => Math.random() - 0.5);
-    teilchen = Array.from({ length: anzahl }, (_, i) => {
-      const q = start[i % start.length], o = i * 3, u = i / anzahl;
+    const menge = Math.max(anzahl, start.length); // gleiche Dichte wie beim Zerfall
+    teilchen = Array.from({ length: menge }, (_, i) => {
+      const q = start[i % start.length], o = Math.floor(i / menge * anzahl) * 3, u = i / menge;
       const z = schirm(posArr[o], posArr[o + 1], posArr[o + 2]);
-      return { ...q, zx: z.x, zy: z.y, ziel: [190, 232, 255], endGroesse: 1.6,
+      return { ...q, zx: z.x + (Math.random() - 0.5) * 3, zy: z.y + (Math.random() - 0.5) * 3, ziel: [190, 232, 255], endGroesse: 1.2,
         phase: Math.random() * Math.PI * 2, warte: u * 3.6 + Math.random() * 0.2, dauer: 1.8 };
     });
     modus = "bau"; modusAb = jetzt;
@@ -497,8 +504,9 @@ const SCHALTER = {
         y = p.y + (p.zy - p.y) * q + Math.sin(p.phase) * 60 * bogen;
       }
       p.jx = x; p.jy = y;
-      stift.fillStyle = mische(farbe, p.ziel || farbe, q);
-      const gr = p.groesse + (p.endGroesse - p.groesse || 0) * q;
+      stift.fillStyle = q ? mische(farbe, p.ziel || farbe, q) : p.css || (p.css = mische(farbe, farbe, 0));
+      let gr = p.groesse + (p.endGroesse - p.groesse || 0) * q;
+      if (modus === "zerfall") gr = p.jg = p.voll + (p.fein - p.voll) * sanft((s - p.warte) / 0.8);
       stift.fillRect(x, y, gr, gr);
     });
     stift.globalAlpha = 1;
