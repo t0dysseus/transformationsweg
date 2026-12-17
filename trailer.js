@@ -116,7 +116,7 @@ const SCHALTER = {
   const gross = el("inset:0;z-index:46;align-items:center;justify-content:center;font-size:12vw;" + SCHRIFT);
   const nebentext = el("left:56vw;right:4vw;top:45vh;z-index:46;font-size:clamp(22px,3.5vw,52px);" + SCHRIFT);
   const slogan = el("left:0;right:0;bottom:16vh;z-index:47;justify-content:center;gap:4vw;font-size:clamp(22px,4vw,56px);" + SCHRIFT);
-  const worte = ["inklusiv.", "interaktiv.", "immersiv."].map(w => {
+  const worte = ["inklusiv.", "immersiv.", "interaktiv."].map(w => {
     const s = document.createElement("span"); slogan.appendChild(s); s.dataset.wort = w; return s;
   });
 
