@@ -242,6 +242,32 @@ $('#pz').addEventListener('pointerup',()=>dr=null);
 $('#bh').onclick=()=>{edit=!edit;$('#bh').className=edit?'on':'';render()};
 $('#br').onclick=()=>{S[cur]=init(cur);render();ctl()};
 $('#lw').value=1;$('#lwo').textContent='1.0';$('#lw').oninput=e=>{LW=+e.target.value;$('#lwo').textContent=LW.toFixed(1);render()};
+/* Taste G: Regler nacheinander in kleinem Spielraum hin und her schieben, danach alte Werte. Nochmal G oder Klick = Stopp */
+let demo=null;
+function demoStop(){if(!demo)return;cancelAnimationFrame(demo.raf);const d=demo;demo=null;Object.assign(d.o,d.alt);LW=d.lw;$('#lw').value=LW;$('#lwo').textContent=LW.toFixed(1);render();ctl()}
+function demoStart(){
+  const o=S[cur][sel];if(!o)return;
+  const det=$('#sc').closest('details');det.open=true;ctl();det.scrollIntoView({behavior:'smooth',block:'nearest'});
+  demo={o,alt:{x:o.x,y:o.y,s:o.s},lw:LW,t0:performance.now()};
+  const teile=[[0,30],[1,15],[2,.08],[3,.4]],dauer=1800; /* x, y, Größe, Linien: maximaler Ausschlag */
+  const lauf=now=>{
+    const t=(now-demo.t0)/dauer,n=Math.floor(t);
+    if(n>=teile.length){demoStop();return}
+    const [i,weit]=teile[Math.max(n,0)],inp=i<3?$$sl()[i]:$('#lw'),basis=i<3?demo.alt[['x','y','s'][i]]:demo.lw;
+    inp.value=+basis+Math.sin((t-n)*2*Math.PI)*weit;
+    inp.oninput({target:inp});
+    demo.raf=requestAnimationFrame(lauf);
+  };
+  demo.raf=requestAnimationFrame(lauf);
+}
+const $$sl=()=>document.querySelectorAll('#sc input');
+addEventListener('keydown',e=>{
+  if(e.key.toLowerCase()!=='g'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  const f=document.activeElement;
+  if(f&&(f.tagName==='TEXTAREA'||(f.tagName==='INPUT'&&!/^(range|checkbox|radio|button)$/.test(f.type))))return;
+  e.preventDefault();demo?demoStop():demoStart();
+});
+addEventListener('pointerdown',demoStop,true);
 function svgOut(){const c=$('#pz').cloneNode(true);c.querySelector('#hl').remove();c.querySelectorAll('.hd').forEach(g=>g.removeAttribute('class'));c.setAttribute('width',FM[fmt][0]+'mm');c.setAttribute('height',FM[fmt][1]+'mm');c.removeAttribute('id');c.removeAttribute('style');
  const st=document.createElementNS(NS,'style');st.textContent="@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Sans:wght@400;600;700&display=swap');";c.insertBefore(st,c.firstChild);return '<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(c)}
 $('#bsv').onclick=async()=>{const fn='plakat_'+cur+'_'+fmt+'.svg',data=svgOut();try{if(window.claude&&claude.use){const d=await claude.use('downloads');if(d){await d.save({filename:fn,data});return}}}catch(e){}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'image/svg+xml'}));a.download=fn;a.click()};
