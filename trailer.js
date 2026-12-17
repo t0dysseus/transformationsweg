@@ -392,8 +392,8 @@ const SCHALTER = {
     teilchen = ziele.map((z, i) => {
       const o = Math.floor(i / ziele.length * anzahl) * 3;
       const a = schirm(posArr[o], posArr[o + 1], posArr[o + 2]);
-      return { x: a.x, y: a.y, zx: z.x, zy: z.y, farbe: [190, 232, 255], ziel: z.farbe, groesse: 1.6,
-        endGroesse: z.groesse * 1.5, phase: Math.random() * Math.PI * 2, warte: Math.random() * 0.8, dauer: 2.2 };
+      return { x: a.x, y: a.y, zx: z.x, zy: z.y, farbe: [190, 232, 255], ziel: [255, 255, 255], groesse: 1.6,
+                endGroesse: z.groesse * 1.5, phase: Math.random() * Math.PI * 2, warte: Math.random() * 0.8, dauer: 2.2 };
     });
     blenden(1, 0.8);
     staubGroesse();
