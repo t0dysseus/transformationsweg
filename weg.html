@@ -100,16 +100,16 @@ tagCfg.forEach(function(c,ti){
   ln.visible=false;model.add(ln);
   var el=document.createElement('div');
   el.className='tag '+c.pos;
-  var dd=document.createElement('span');dd.className='d';dd.textContent='30.11.';var hh=document.createElement('span');hh.className='h';hh.textContent='Treffen mit Berufsfeldsprechern';el.appendChild(dd);el.appendChild(hh);
+  var dd=document.createElement('span');dd.className='d';dd.textContent='3.11.';var hh=document.createElement('span');hh.className='h';hh.textContent=' Radar-Termin CJD';el.appendChild(dd);el.appendChild(hh);
   document.body.appendChild(el);
   tags.push({el:el,ln:ln,end:end,on:false});
 });
 model.add(new T.Line(new T.BufferGeometry().setFromPoints(chain),lineMat));
 /* Individuelle Termine und Texte für die drei blauen Hack-Würfel */
 var hackTermine = [
-  { date: '02.12.', head: 'Hack 1 · Thema 1' },
-  { date: '04.12.', head: 'Hack 2 · Thema 2' },
-  { date: '11.12.', head: 'Hack 3 · Thema 3' }
+  { date: '02.12.', head: 'Hack 1 · Pausenraum für alle' },
+  { date: '04.12.', head: 'Hack 2 · Das CJD sichtbar machen' },
+  { date: '11.12.', head: 'Hack 3 · Feedback das ankommt' }
 ];
 
 function mkTag(m, end, date, head) {
