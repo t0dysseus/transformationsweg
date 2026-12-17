@@ -8,9 +8,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f4f6;--fg:#1c1c22;--btn:#ffffff;--bd:#c9c9d2;--ink:#1d6f9f;--wash:#1d6f9f;--gray:#6b6e73;--blue:#0fa3e0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101014;--fg:#ececf2;--btn:#1d1d25;--bd:#3a3a46;--ink:#3a9bd4;--wash:#3a9bd4;--gray:#c6cace;--blue:#4cc9f0}}
-:root[data-theme="dark"]{--bg:#101014;--fg:#ececf2;--btn:#1d1d25;--bd:#3a3a46;--ink:#3a9bd4;--wash:#3a9bd4;--gray:#c6cace;--blue:#4cc9f0}
+:root{--bg:#000000;--fg:#1c1c22;--btn:#ffffff;--bd:#c9c9d2;--ink:#1d6f9f;--wash:#1d6f9f;--gray:#6b6e73;--blue:#0fa3e0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--fg:#ececf2;--btn:#1d1d25;--bd:#3a3a46;--ink:#3a9bd4;--wash:#3a9bd4;--gray:#c6cace;--blue:#4cc9f0}}
+:root[data-theme="dark"]{--bg:#000000;--fg:#ececf2;--btn:#1d1d25;--bd:#3a3a46;--ink:#3a9bd4;--wash:#3a9bd4;--gray:#c6cace;--blue:#4cc9f0}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
 #c{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #c:active{cursor:grabbing}
@@ -19,10 +19,25 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:
 .tag .h{display:block;font:600 16px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 .tag.below{transform:translate(-50%,0)}
 .tag.left{transform:translate(-100%,-50%)}
+/* === NEU 3 (Optik): Lese-Labels mit blauer Kante, blenden weich ein === */
+.tag.lese{font-size:16px;border-left:5px solid #2C9BD2;text-align:left;animation:rein .5s ease-out}
+.tag.lese .h{font-size:19px}
+@keyframes rein{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+/* === NEU 5: großes Aufpoppen beim Halt === */
+.tag.pop{font-size:22px;padding:16px 22px;max-width:16em;animation:pop .45s cubic-bezier(.2,1.8,.4,1)}
+.tag.pop .d{font-size:18px}.tag.pop .h{font-size:30px}
+#gal{background:#96C21B}#gal .h{font-size:30px}
+@keyframes pop{from{scale:.2;opacity:0}to{scale:1;opacity:1}}
+/* === NEU 2: Gallery Walk am Mittelpunkt (+ NEU 4: pulsierender Ring) === */
+#gal{border:2px solid #96C21B;animation:rein .4s ease-out}
+#ring{position:fixed;display:none;width:44px;height:44px;margin:-22px 0 0 -22px;border:3px solid #96C21B;border-radius:50%;pointer-events:none;animation:puls 1s ease-out infinite}
+@keyframes puls{from{transform:scale(.3);opacity:1}to{transform:scale(2.2);opacity:0}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<!-- NEU 2 + 4: Label und Ring für den Mittelpunkt -->
+<div id="ring"></div><div id="gal" class="tag"><span class="d">4.2.</span><span class="h">Gallery Walk</span></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){
@@ -80,20 +95,19 @@ function build(H,Ro,Rm,Ri,sign,p,crosses){
     model.add(x);grays.push(x);
   });
 }
-build(7.9,3.5,2.55,1.6,1,1.3,[[0.99,0.15,0.5],[0.97,0.5,3.4],[0.95,0.8,1.5],[0.92,0.35,5.0],[0.9,0.7,2.6],[0.87,0.55,4.2],[0.84,0.25,1.9],[0.8,0.6,5.8],[0.77,0.4,0.2]]);
-build(6.6,2.9,2.0,1.1,-1,1.25,[[0.98,0.3,2.2],[0.96,0.75,5.2],[0.93,0.5,0.4],[0.91,0.2,3.6],[0.85,0.55,4.7],[0.78,0.65,0.9]]);
+build(11,3.5,2.55,1.6,1,1.3,[[0.99,0.15,0.5],[0.97,0.5,3.4],[0.95,0.8,1.5],[0.92,0.35,5.0],[0.9,0.7,2.6],[0.87,0.55,4.2],[0.84,0.25,1.9],[0.8,0.6,5.8],[0.77,0.4,0.2]]);
+build(10,2.9,2.0,1.1,-1,1.25,[[0.98,0.3,2.2],[0.96,0.75,5.2],[0.93,0.5,0.4],[0.91,0.2,3.6],[0.85,0.55,4.7],[0.78,0.65,0.9]]);
 var apex=new T.Mesh(new T.SphereGeometry(0.14,16,16),inkMat);model.add(apex);
 
 var tagCfg=[
- {t:1,f:0.85,a:0,off:[-2.8,-1.0,0],pos:'left'},
- {t:1,f:0.53,a:0,off:[-2.8,0.3,0],pos:'left'},
- {t:1,f:0.19,a:0,off:[-2.8,1.6,0],pos:'left'}
+ {t:1,f:0.85,a:0,off:[-2.8,-1.0,0],pos:'left'}
 ];
 var picks=[],tags=[],chain=[],ray=new T.Raycaster(),ndc=new T.Vector2(),down=null;
 tagCfg.forEach(function(c,ti){
   var rr=Math.max(c.f*2.47,0.5);
   var m=new T.Mesh(new T.BoxGeometry(0.46,0.46,0.46),blueMat);
-  m.position.set(rr*Math.cos(c.a),-5.8,rr*Math.sin(c.a));
+  var B=[0,0,9.5]; /* NEU 9: Radar in der Mitte [links/rechts, hoch/runter, Tiefe] */
+  m.position.set(B[1],-B[2],-B[0]);
   model.add(m);picks.push(m);chain.push(m.position.clone());
   var end=m.position.clone().add(new T.Vector3(-c.off[1],c.off[0],c.off[2]));
   var ln=new T.Line(new T.BufferGeometry().setFromPoints([m.position.clone(),end]),lineMat);
@@ -136,7 +150,8 @@ grays.map(function(g){var d=Math.min.apply(null,picks.map(function(p){return g.p
   .forEach(function(o,i){
     var g=o.g;g.material=blueMat;g.remove(g.children[0]);picks.push(g);
     var hp=[[-5.1,1.5,2.1],[-4.4,1.2,4.2],[-3.7,0.9,1.05]][i];
-    g.position.set(hp[1]*Math.cos(hp[2]),hp[0],hp[1]*Math.sin(hp[2]));
+    var B=[[0.88,0.44,6.8],[-0.82,-0.13,5.9],[0.47,-0.47,5.0]][i]; /* NEU 7: Hack 1-3 [links/rechts, hoch/runter, Tiefe] */
+    g.position.set(B[1],-B[2],-B[0]);
     var rl=Math.hypot(g.position.x,g.position.z)||1;
     var end=g.position.clone().add(new T.Vector3(g.position.x/rl*2.2,-2.8,g.position.z/rl*2.2));
     var cfg=hackTermine[i]||{date:'Datum offen',head:'Hack '+(i+1)};
@@ -145,26 +160,53 @@ grays.map(function(g){var d=Math.min.apply(null,picks.map(function(p){return g.p
 
 /* graue Würfel: alle näher am Mittelpunkt als die blauen */
 grays.filter(function(g){return picks.indexOf(g)<0;}).forEach(function(g){
-  var top=g.position.y>0,H=top?7.9:6.6,Ro=top?3.5:2.9,pw=top?1.3:1.25;
+  var top=g.position.y>0,H=top?11:10,Ro=top?3.5:2.9,pw=top?1.3:1.25;
   var t0=Math.abs(g.position.y)/H,h=2.2+Math.min(Math.max((t0-0.765)/0.165,0),1)*0.9;
   var r0=Math.hypot(g.position.x,g.position.z)||1,r1=Math.max(r0*R(h/H,pw)/R(t0,pw),0.5);
+  if(top){h+=1.8;r1=Math.min(r1,Ro*R(h/H,pw)-0.35);} /* NEU 8: nie außerhalb der Kegelwand */
   g.position.set(g.position.x/r0*r1,(top?1:-1)*h,g.position.z/r0*r1);
   g.scale.setScalar(0.8);
 });
+/* NEU 7: auf der blauen Seite nur noch ein grauer Stein, nah an der Mitte, schneidet alle drei Kreise */
+grays.filter(function(g){return picks.indexOf(g)<0&&g.position.y<0;}).forEach(function(g,i){
+  if(i>0){model.remove(g);return;}
+  g.position.set(0,-2.5,-0.2);g.scale.setScalar(0.8);
+});
+/* NEU 9: graue Steine hinter dem Gallery Walk über die ganze Kegellänge verteilt */
+grays.filter(function(g){return picks.indexOf(g)<0&&g.position.y>0;}).forEach(function(g,i,alle){
+  var t=0.34+0.58*i/(alle.length-1),wand=3.5*Math.pow(t,1.3),rad=Math.min(0.6*wand,wand-0.35),a=i*2.4;
+  g.position.set(rad*Math.cos(a),11*t,rad*Math.sin(a));
+});
 /* Anflug-Effekt: blaue Würfel starten grau und werden beim Näherkommen blau */
 picks.forEach(function(p){p.material=blueMat.clone();});
+/* === NEU 3: Leseliste während des Flugs === */
+var liste=false,slots=0;
+/* NEU 5: Farben je Punkt (0-2 Radar, 3-5 Hack 1-3) */
+var BLAU='#2C9BD2',GRUEN='#96C21B'; /* NEU 6: nur diese zwei Farben, nur bei Taste D */
+var galSeen=false,apexMat=null;
+var tgt=new T.Vector3(); /* NEU 5: Blickziel der Kamera */
+function halt(){return anim?anim.segs[anim.i].stop:undefined;}
+var gal=document.getElementById('gal'),ring=document.getElementById('ring');
 var fx=false,state=picks.map(function(){return {seen:false,mix:1,x:null,y:null};});
 function stopFx(){fx=false;}
 var wp=new T.Vector3();
 function updateFx(dt){
+  var h=halt();
   picks.forEach(function(p,i){
     var s=state[i];
-    if(fx&&!s.seen&&anim&&anim.i>=1){p.getWorldPosition(wp);if(camera.position.z-wp.z<18)s.seen=true;}
-    s.mix+=((!fx||s.seen?1:0)-s.mix)*Math.min(1,dt*5);
-    p.material.color.copy(cubeMat.color).lerp(blueMat.color,s.mix);
+    if(fx&&h===i)s.seen=true;
+    /* NEU 6: während D erst grau, beim Halt blau; sonst Standardfarbe wie bisher */
+    var ziel=!liste?blueMat.color:(s.seen?new T.Color(BLAU):cubeMat.color);
+    p.material.color.lerp(ziel,Math.min(1,dt*8));
+    if(i===0){p.getWorldPosition(wp);p.visible=!(liste&&camera.position.z-wp.z<1);} /* NEU 9: kein Flackern beim Durchflug */
   });
+  /* NEU 6: Mittelpunkt während D erst grau, beim Gallery Walk grün und größer */
+  if(!apexMat)apexMat=new T.MeshBasicMaterial();
+  if(h==='gal')galSeen=true;
+  apexMat.color.copy(galSeen?new T.Color(GRUEN):cubeMat.color);
+  apex.material=liste?apexMat:inkMat;
+  apex.scale.setScalar(liste&&galSeen?2.2:1);
 }
-
 function hit(e){
   var r=canvas.getBoundingClientRect();
   ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
@@ -177,16 +219,19 @@ function updateTags(){
   var r=canvas.getBoundingClientRect();
   var placed=[];
   tags.forEach(function(t,i){
-    var st=state[i],auto=fx&&st.seen;
+    var st=state[i],auto=liste&&halt()===i; /* NEU 8: Text verschwindet beim nächsten Sprung */
+    t.el.classList.toggle('lese',!!auto&&halt()!==i);
+    t.el.classList.toggle('pop',!!auto&&halt()===i); /* NEU 5 */
+    t.el.style.background=auto?BLAU:'';
     if(!t.on&&!auto){t.el.style.display='none';return;}
     var v=(auto?picks[i].position:t.end).clone();model.localToWorld(v);v.project(camera);
     t.el.classList.toggle('left',!auto);
-    if(v.z>1&&!(auto&&st.x!==null)){t.el.style.display='none';return;}
+    if(v.z>1&&!auto){t.el.style.display='none';return;}
     t.el.style.display='block';
     var x=r.left+(v.x+1)/2*r.width,y=r.top+(1-v.y)/2*r.height-(auto?16:0);
     if(auto){
       t.el.style.width='max-content';
-      if(v.z>1){x=st.x;y=st.y;}else{st.x=x;st.y=y;}
+      if(v.z>1){x=st.x===null?r.width/2:st.x;y=st.y===null?r.height/2:st.y;}else{st.x=x;st.y=y;}
       var w=t.el.offsetWidth,h=t.el.offsetHeight;
       x=Math.min(Math.max(x,w/2+8),r.width-w/2-8);
       y=Math.min(Math.max(y,h+8),r.height-8);
@@ -225,8 +270,8 @@ function place(){
     camera.lookAt(-Math.sin(yaw),0,camZ-Math.cos(yaw));
     return;
   }
-  camera.position.set(dist*Math.sin(phi)*Math.sin(theta),dist*Math.cos(phi),dist*Math.sin(phi)*Math.cos(theta));
-  camera.lookAt(0,0,0);
+  camera.position.set(dist*Math.sin(phi)*Math.sin(theta),dist*Math.cos(phi),dist*Math.sin(phi)*Math.cos(theta)).add(tgt); /* NEU 5 */
+  camera.lookAt(tgt);
 }
 function resize(){
   var w=window.innerWidth,h=window.innerHeight;
@@ -269,7 +314,7 @@ function ang(a,b){var d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.P
 function flyTo(segs,onDone){anim={segs:segs,i:0,onDone:onDone||null};}
 /* zurück zur Orbit-Kamera, ohne die Position zu ändern (auch beim Abbrechen des Flugs) */
 function endFly(){
-  stopFx();
+  stopFx();tgt.set(0,0,0); /* NEU 5 */
   if(camZ===null)return;
   theta=camZ<0?Math.PI:0;phi=Math.PI/2;
   dist=Math.min(Math.max(Math.abs(camZ),2),70);
@@ -289,32 +334,51 @@ function runPassThrough(){
   endFly();
   focused=false;
   force=false;
-  fx=true;
-  state.forEach(function(st){st.seen=false;st.x=null;});
+  fx=true;liste=true;slots=0; /* NEU 3 */
+  state.forEach(function(st){st.seen=false;st.x=null;st.y=null;st.slot=null;});
+  galSeen=false;picks.forEach(function(p){p.material.color.copy(cubeMat.color);}); /* NEU 6: sofort grau */
   tags.forEach(function(t){t.on=false;t.ln.visible=false;});
-  flyTo([
-    {to:{theta:0,phi:Math.PI/2,dist:home.dist,ry:Math.PI/2,my:Math.PI},dur:2.4},
-    {to:{z:-6},dur:6.5,accel:true}, /* ein Flug durch beide Kegel: langsam los, dann immer schneller */
-    {to:{z:-24,yaw:Math.PI},dur:0.9,off:true} /* knapp hinter dem Kegel sofort umdrehen und auf die Kegel schauen */
-  ],function(){
+  /* === NEU 7: Sprung nach vorne zu jedem Stein. SPRUNG = Dauer, HALT = Stehzeit je Stein, ABSTAND = Kamera vor dem Stein === */
+  var SPRUNG=0.4,ABSTAND=4.5;
+  var HALT=[1.3,1.2,1.2,1.2,1.2]; /* Radar, Hack 1-3, Gallery Walk */
+  var weg=[{to:{theta:0,phi:Math.PI/2,dist:home.dist,ry:Math.PI/2,my:Math.PI},dur:1}];
+  [0,1,2,3,'gal'].forEach(function(st,n){
+    var z=(st==='gal'?0:-picks[st].position.y)+0.65+(st==='gal'?3.5:ABSTAND);
+    weg.push({to:{z:z},dur:SPRUNG,stop:st});
+    weg.push({to:{},dur:HALT[n],stop:st});
+  });
+  flyTo(weg.concat([
+    {to:{z:-13},dur:1.6,accel:true}, /* Durchflug durch den zweiten Kegel */
+    {to:{z:-24,yaw:Math.PI},dur:0.5,off:true}
+  ]),function(){
     endFly();
     flyTo([
-      {to:{},dur:0.2},
-      {to:{theta:home.theta,phi:home.phi,dist:home.dist,ry:0},dur:2.2}
+      {to:{},dur:0.1},
+      {to:{theta:home.theta,phi:home.phi,dist:home.dist,ry:0},dur:1.2}
     ],function(){
-      force=true;
+      force=true;liste=false; /* NEU 3: Liste ausblenden */
     });
   });
 }
 window.addEventListener('keydown',function(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   var k=e.key.toLowerCase();
+  if(k==='r'||k==='s')liste=false; /* NEU 3 */
   if(k==='r'){endFly();var m=isMoving();force=!m;if(!m){focused=false;anim=null;}}
   else if(k==='s'){toggleFocus();}
   else if(k==='d'){runPassThrough();}
 });
-canvas.addEventListener('pointerdown',function(){anim=null;endFly();});
-canvas.addEventListener('wheel',function(){anim=null;endFly();},{passive:true});
+canvas.addEventListener('pointerdown',function(){anim=null;liste=false;endFly();}); /* NEU 3 */
+canvas.addEventListener('wheel',function(){anim=null;liste=false;endFly();},{passive:true});
+/* === NEU 2 + 4: Label und Ring nur während der Pause am Mittelpunkt === */
+function updateGal(){
+  var an=halt()==='gal';
+  gal.style.display=ring.style.display=an?'block':'none';
+  if(!an)return;
+  var v=new T.Vector3();apex.getWorldPosition(v);v.project(camera);
+  var x=(v.x+1)/2*window.innerWidth,y=(1-v.y)/2*window.innerHeight;
+  gal.style.left=ring.style.left=x+'px';ring.style.top=y+'px';gal.style.top=(y-40)+'px';
+}
 (function loop(){
   var now=performance.now(),dt=Math.min((now-lastT)/1000,0.1);lastT=now;
   if(anim){
@@ -322,10 +386,11 @@ canvas.addEventListener('wheel',function(){anim=null;endFly();},{passive:true});
     if(!sg.from){
       if(sg.off)stopFx();
       if(sg.to.z!==undefined&&camZ===null)camZ=dist;
-      sg.from={theta:theta,phi:phi,dist:dist,ry:rig.rotation.y,my:model.rotation.y,z:camZ,yaw:yaw};
+      sg.from={tgt:tgt.clone(),theta:theta,phi:phi,dist:dist,ry:rig.rotation.y,my:model.rotation.y,z:camZ,yaw:yaw};
     }
     sg.t=(sg.t||0)+dt/sg.dur;
     var k=Math.min(1,sg.t),e=sg.accel?0.25*k+0.75*k*k*k:k*k*(3-2*k),f=sg.from,o=sg.to;
+    if(o.tgt)tgt.lerpVectors(f.tgt,o.tgt,e); /* NEU 5 */
     if(o.theta!==undefined)theta=f.theta+ang(f.theta,o.theta)*e;
     if(o.phi!==undefined)phi=f.phi+(o.phi-f.phi)*e;
     if(o.dist!==undefined)dist=f.dist*Math.pow(o.dist/f.dist,e);
@@ -345,7 +410,7 @@ canvas.addEventListener('wheel',function(){anim=null;endFly();},{passive:true});
     model.rotation.y+=dt*0.3;
     rig.rotation.y+=dt*0.14;
   }
-  place();apex.visible=camera.position.length()>1.5;updateFx(dt);renderer.render(scene,camera);updateTags();requestAnimationFrame(loop);
+  place();apex.visible=camera.position.length()>1.5;updateFx(dt);renderer.render(scene,camera);updateTags();updateGal();requestAnimationFrame(loop);
 })();
 })();
 </script>
