@@ -47,6 +47,15 @@ const SCHALTER = {
     [80, "wolke", 0],
     [83, "finale"],
     [85.5, "knall", 0.5], [87.5, "knall", 0.8],
+    // Überschriften oben: [Sekunde, "kopf", Text], "" blendet aus
+    [11.2, "kopf", "Neues Design: Möbiusband."], [14.5, "kopf", "Unsere drei Hebel"],
+    [26,   "kopf", "Unser Format"],
+    [29,   "kopf", "Unser Weg"],
+    [43,   "kopf", "Möbiusband Generator"],
+    [52,   "kopf", "Plakatgenerator"],
+    [61,   "kopf", "Hackinterface"],
+    [68,   "kopf", "Ergebnis"],
+    [76,   "kopf", "Nächste Schritte"], [80, "kopf", ""],
     [0,    "altesBild"],
     [2.5,  "zerfall"],
     [5,    "bandBauen"],
@@ -96,6 +105,12 @@ const SCHALTER = {
   const schluss = el("inset:0;z-index:48;background:#000;opacity:0");
   const SCHRIFT = "font-family:var(--atk);font-weight:700;color:var(--ink);text-shadow:0 0 6px #000,0 0 14px #000,0 0 30px var(--neon);";
   const titel = el("left:0;right:0;bottom:8vh;z-index:46;text-align:center;padding:0 4vw;font-size:clamp(28px,6vw,76px);" + SCHRIFT);
+  // Überschrift oben mittig
+  const kopf = el("left:0;right:0;top:3vh;z-index:48;text-align:center;padding:0 3vw;line-height:1.2;font-size:min(6vh,5.5vw);" + SCHRIFT);
+  // Solange der Trailer läuft, beginnen die großen Fenster tiefer (Platz für die Überschrift)
+  const kopfStil = document.createElement("style");
+  kopfStil.textContent = "body.trailer .card.big{top:13vh!important;height:84vh!important}";
+  document.head.appendChild(kopfStil);
   const gross = el("inset:0;z-index:46;align-items:center;justify-content:center;font-size:12vw;" + SCHRIFT);
   const nebentext = el("left:56vw;right:4vw;top:45vh;z-index:46;font-size:clamp(22px,3.5vw,52px);" + SCHRIFT);
   const slogan = el("left:0;right:0;bottom:16vh;z-index:47;justify-content:center;gap:4vw;font-size:clamp(22px,4vw,56px);" + SCHRIFT);
@@ -594,6 +609,7 @@ const SCHALTER = {
     einrasten: () => { blenden(0, 0.3); glowAb = jetzt; staub.style.opacity = 0; setTimeout(() => { if (laeuft && modus === "bau") modus = ""; }, 600); },
     blitz: () => blitz.animate([{ opacity: 0.8 }, { opacity: 0 }], { duration: 450, easing: "ease-out" }),
     titel: text => schreibe(titel, text),
+    kopf: text => schreibe(kopf, text),
     drehen: an => { spin = an; },
     pulse: an => { if (pulsesActive !== an) taste("p"); },
     aufrichten: () => { fahrt = null; rx = R0; ry = 0; spin = true; }, // Band wieder von vorn
@@ -894,7 +910,9 @@ const SCHALTER = {
     knallAb = glowAb = pulsAb = -9; teilchen = []; modus = "";
     groessen();
     svg.style.display = "none"; // Knotenpunkte ausblenden
-    [sperre, blende, titel, blitz, stoer, welle].forEach(e => { e.style.display = "block"; });
+    [sperre, blende, titel, kopf, blitz, stoer, welle].forEach(e => { e.style.display = "block"; });
+    kopf.textContent = "";
+    document.body.classList.add("trailer");
     rand.style.display = korn.style.display = SCHALTER.filmlook ? "block" : "none";
     zusatzStart();
     worte.forEach(w => { w.textContent = w.dataset.wort; w.style.visibility = "hidden"; }); // Platz freihalten
@@ -914,10 +932,11 @@ const SCHALTER = {
     group.visible = true; sternStufe = 0;
     modus = ""; schriften.clear();
     wirklogik(-1); rideMix = 0; logikEl.style.transform = ""; // sofort zurück zur Gesamtansicht
-    [sperre, blende, titel, blitz, rand, korn, stoer, welle, staub, glow, gross, nebentext, slogan, schluss].forEach(e => { e.style.display = "none"; });
+    [sperre, blende, titel, kopf, blitz, rand, korn, stoer, welle, staub, glow, gross, nebentext, slogan, schluss].forEach(e => { e.style.display = "none"; });
     schluss.getAnimations().forEach(a => a.cancel());
     geister.forEach(m => { m.visible = false; });
     canvas.style.transform = ""; svg.style.display = "";
+    document.body.classList.remove("trailer");
     textPhase = "idle";
     benutzt.forEach(nr => { cards[nr].querySelector("iframe").src = LINKS[nr].url; });
     benutzt.clear();
