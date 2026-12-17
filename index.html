@@ -94,6 +94,14 @@ html,body{height:100%;margin:0;background:#000;color:var(--ink);font-family:var(
   color:var(--cyan);font:600 11px/1 var(--plex);text-transform:uppercase;box-sizing:border-box;
 }
 #help span.desc{flex:1;color:var(--ink)}
+
+/* Name der Wirklogik an der Haltestelle ('L') */
+#logik{
+  position:fixed;left:0;top:0;z-index:3;pointer-events:none;white-space:nowrap;
+  transform:translate(-50%,-50%);opacity:0;
+  font:700 clamp(28px,5.5vw,72px) var(--atk);color:var(--ink);
+  text-shadow:0 0 6px #000,0 0 14px #000,0 0 30px var(--neon);
+}
 </style>
 </head>
 <body>
@@ -547,6 +555,30 @@ const ballTrail=makeTrail([.30,.79,.94]);
 let rideTarget=0,rideMix=0,rideQ=0,rideOn=false;
 const rideCam=new THREE.PerspectiveCamera();
 
+// Fahrt von Wirklogik zu Wirklogik ('L'). q = Stelle auf dem Band (0 bis 1 = eine Runde)
+const WIRKLOGIKEN=[
+  {name:"Wissen",q:0.15},
+  {name:"Aufmerksamkeit",q:0.48},
+  {name:"Verantwortung übergeben",q:0.81}
+];
+const FAHRZEIT=2.8,VORAUS=0.03; // Sekunden je Etappe, Abstand der Marke vor der Kamera
+let logikIdx=-1,logikVon=0,logikWeg=0,logikZeit=0;
+const logikEl=document.createElement("div");logikEl.id="logik";document.body.appendChild(logikEl);
+const marken=WIRKLOGIKEN.map(()=>{
+  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x4cc9f0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
+  m.visible=false;group.add(m);return m;
+});
+// nr 0 bis 2 fährt zur Wirklogik, alles andere beendet die Fahrt
+function wirklogik(nr){
+  if(!WIRKLOGIKEN[nr]){logikIdx=-1;rideTarget=0;return;}
+  const ziel=WIRKLOGIKEN[nr].q;
+  if(rideMix<0.01)rideQ=ziel-0.12; // Einstieg kurz vor der Haltestelle
+  logikVon=rideQ;logikWeg=((ziel-rideQ)%2+2)%2;
+  if(logikWeg>1)logikWeg-=2; // kürzester Weg, auch rückwärts
+  logikIdx=nr;logikZeit=0;rideTarget=1;
+  if(qOpen)triggerQ(false);
+}
+
 const pulseNodes=LINKS.map(L=>L.t);
 const pulses=Array.from({length:4},(_,i)=>{
   const pulseGroup=new THREE.Group();
@@ -685,7 +717,7 @@ function toggleHelp(forceState){
 
 addEventListener("keydown",e=>{
   try{
-    if(e.key==="Escape"){rideTarget=0;cards.forEach(c=>{c.classList.remove("big");c._big.textContent="⤢";});}
+    if(e.key==="Escape"){rideTarget=0;logikIdx=-1;cards.forEach(c=>{c.classList.remove("big");c._big.textContent="⤢";});}
     const tag=e.target?.tagName?.toLowerCase();
     if(tag==="input"||tag==="textarea"||e.target?.isContentEditable||e.repeat)return;
     const k=e.key.toLowerCase();
@@ -704,7 +736,8 @@ addEventListener("keydown",e=>{
     if(k==="ä")cutTarget=cutTarget?0:1;
     if(k==="ö"){cutTarget=0;twistStart=twistValue;twistTarget=twistTarget>1.5?0:3;twistElapsed=0;}
     if(k==="q")triggerQ();
-    if(k==="k"){rideTarget=rideTarget?0:1;if(rideTarget&&qOpen)triggerQ(false);}
+    if(k==="l"){wirklogik(logikIdx+1);return;} // nach der dritten zurück
+    if(k==="k"){logikIdx=-1;rideTarget=rideTarget?0:1;if(rideTarget&&qOpen)triggerQ(false);}
     if(k==="x"){
       tremorActive=!tremorActive;
     }
@@ -721,6 +754,7 @@ addEventListener("keydown",e=>{
       if(pulsesActive){pulses.forEach((p,i)=>{p.phase=i/4;p.energy=[0.95,0.45,0.7,0.3][i];});nodeFlash.fill(0);}
     }
     if(k==="w"){
+      if(logikIdx>=0)wirklogik(-1);
       kleinTarget=0;
       textPhase="idle";
       textActiveMix=0;
@@ -990,7 +1024,11 @@ const tmp=V3(0,0,0);
     group.rotation.set(rx,ry,0);
     camera.position.set(0,0,fitDist*zf);camera.lookAt(0,0,0);camera.updateMatrixWorld();
     group.updateMatrixWorld(true);
-    if(rideTarget)rideQ=(rideQ+dt*0.04)%2;
+    if(logikIdx>=0){ // sanft anfahren und bremsen, an der Haltestelle stehen
+      logikZeit=Math.min(FAHRZEIT,logikZeit+dt);
+      const p=logikZeit/FAHRZEIT;
+      rideQ=((logikVon+logikWeg*p*p*(3-2*p))%2+2)%2;
+    }else if(rideTarget)rideQ=(rideQ+dt*0.04)%2;
     rideMix+=((rideTarget?1:0)-rideMix)*(1-Math.exp(-dt*2.2));
     if(rideMix>0.002){
       const m=rideMix*rideMix*(3-2*rideMix),q0=camera.quaternion.clone(),p0=camera.position.clone();
@@ -1046,6 +1084,24 @@ const tmp=V3(0,0,0);
       }else n.line.style.display="none";
     });
 
+    marken.forEach((m,i)=>{
+      m.visible=logikIdx>=0;
+      if(!m.visible)return;
+      bandPoint(WIRKLOGIKEN[i].q+VORAUS,0.012,0,m.position);
+      m.scale.setScalar(i===logikIdx?0.09+0.012*Math.sin(now*0.004):0.05);
+    });
+    let sicht=0;
+    if(logikIdx>=0){
+      const L=WIRKLOGIKEN[logikIdx];
+      logikEl.textContent=L.name;
+      sicht=Math.max(0,Math.min(1,(logikZeit/FAHRZEIT-0.65)/0.3))*rideMix; // erscheint beim Ankommen
+      bandPoint(L.q+VORAUS,0.06,0,tmp);group.localToWorld(tmp);tmp.project(camera);
+      const halb=logikEl.offsetWidth/2+12;
+      logikEl.style.left=Math.max(halb,Math.min(W-halb,(tmp.x+1)/2*W))+"px";
+      logikEl.style.top=Math.max(H*0.12,Math.min(H*0.8,(1-tmp.y)/2*H))+"px";
+    }
+    logikEl.style.opacity=sicht;
+
     renderer.render(scene,camera);
   }catch(err){
     console.error("Fehler in der Animationsschleife:",err);
@@ -1064,6 +1120,7 @@ const tmp=V3(0,0,0);
     <li><kbd>Ä</kbd><span class="desc">Schnittband ein- / ausblenden</span></li>
     <li><kbd>Ö</kbd><span class="desc">Verdrillung (3 / 0) umschalten</span></li>
     <li><kbd>K</kbd><span class="desc">Kamerafahrt auf dem Band</span></li>
+    <li><kbd>L</kbd><span class="desc">Fahrt von Wirklogik zu Wirklogik</span></li>
     <li><kbd>X</kbd><span class="desc">Zittern ein- / ausblenden</span></li>
     <li><kbd>Y</kbd><span class="desc">Kleinsche Flasche ein- / ausblenden</span></li>
     <li><kbd>T</kbd><span class="desc">Buchstaben-Morph („RÄUME FÜR JEDEN“)</span></li>

@@ -1,94 +1,111 @@
 /* Trailer (1:30): Leertaste startet, Leertaste oder Esc bricht ab */
-
 // ===== SCHALTER: true = an, false = aus =====
 const SCHALTER = {
-  regen: true,      // Code-Regen
-  wackeln: true,    // Einschlag mit Farbsplit
-  balken: true,     // Kinobalken
-  glow: true,       // Leuchten ums Band
-  warp: true,       // Sternentunnel
-  partikel: true,   // Schlusstitel setzt sich aus Partikeln zusammen
-  glitch: true,     // Bildstörung vor Szenenwechseln
-  welle: true,      // Schockwelle bei jedem Boom
-  terminal: true,   // getippte Hacker-Zeilen
-  echo: true,       // Nachleuchten hinter dem Band
-  sterne: true,     // 3D-Sternenwolke, dehnt sich beim Boom
-  druckwelle: true, // Kopien des Bandes fliegen nach außen
-  lichtstreif: true,// Kino-Linsenreflex auf jeder Kick
-  filmlook: true,   // Korn und dunkle Ränder
-  vollbild: true    // Vollbild ohne Mauszeiger beim Start
+  regen: false,      // Code-Regen (bei "Hackathons")
+  wackeln: true,     // Einschlag mit Wackeln
+  balken: false,     // Kinobalken (Anfang und Ende)
+  glow: true,        // Leuchten ums Band
+  warp: true,        // Sterne rasen aus der Mitte nach außen
+  partikel: true,    // Bild zerfällt, Band und Logo entstehen aus Punkten
+  glitch: true,      // Bildstörung beim Einschlag
+  welle: true,       // Schockwelle beim Einschlag
+  terminal: false,   // getippte Hacker-Zeilen
+  echo: false,       // Nachleuchten hinter dem Band
+  sterne: true,      // 3D-Sterne kreisen, dehnen sich beim Einschlag aus
+  druckwelle: true,  // Kopien des Bandes fliegen nach außen
+  lichtstreif: true, // waagerechter Linsenreflex im Takt
+  filmlook: true,    // Korn und dunkle Ränder
+  vollbild: true     // Vollbild ohne Mauszeiger beim Start
 };
 
-// ===== DREHBUCH: [Sekunde, Aktion, Wert, Dauer] =====  (ein Takt = 2 s)
-const DREHBUCH = [
-  // Prolog
-  [ 0,   "schwarz"], [ 0, "zoom", 1.9, 0], [ 0.3, "einblenden", 6], [ 0.3, "zoom", 1.15, 8],
-  [ 1,   "titel", "Was, wenn ein Weg …"],
-  [ 4.5, "titel", "… keine Rückseite hat?"],
-  // Effekte
-  [ 0, "regen", true], [ 8, "regen", false],
-  [43.6, "schwarz"], [44, "einblenden", 0.05],   // kurzes Loch vor dem Drop
-  [44, "regen", true], [52, "regen", false],
-  [84, "regen", true],
-  // Glitch: Wert = Dauer in Sekunden
-  [23.5, "glitch", 0.5], [43, "glitch", 0.6], [53.5, "glitch", 0.5], [71.5, "glitch", 0.5],
-  [2, "terminal", "> verbindung wird aufgebaut ..."], [7.5, "terminal", ""],
-  [24.5, "terminal", "> hack_format.start()"], [30, "terminal", ""],
-  [44.5, "terminal", "> zugang gewährt"], [49, "terminal", ""],
-  [16, "echo", true], [24, "echo", false], [72, "echo", true], [84, "echo", false],
-  // Akt 1: Möbiusband
-  [ 8,   "blitz"], [ 8, "titel", "Das Möbiusband"], [ 8, "zoom", 0.85, 1], [ 8, "verdrillung", 0],
-  [12,   "titel", ""], [12, "verdrillung", 3],
-  [16,   "kugel", true], [16, "titel", "Eine Fläche. Kein Ende."], [16, "zoom", 0.7, 6],
-  [22,   "titel", ""],
-  // Akt 2: Hack-Format
-  [24,   "blitz"], [24, "titel", "Unser Format: Hacken"], [24, "zoom", 1.0, 1], [24, "pulse", true],
-  [28,   "titel", "Ausprobieren."], [28, "herumtollen", true],
-  [32,   "titel", "Zerschneiden."], [32, "schnitt", true],
-  [36,   "titel", "Neu denken."], [36, "schnitt", false], [36, "zittern", true],
-  [40,   "titel", ""], [40, "klein", true], [40, "pulse", false], [40, "herumtollen", false], [40, "kugel", false], [40, "zoom", 0.6, 4],
-  // Drop
-  [44,   "blitz"], [44, "klein", false], [44, "zittern", false], [44, "kamerafahrt", true], [44, "titel", "Steig ein."],
-  [47,   "titel", ""],
-  [52,   "kamerafahrt", false], [52, "zoom", 1.0, 1],
-  // Generatoren
-  [54,   "blitz"], [54, "karten", true], [54, "titel", "Unsere Werkzeuge"],
-  [56,   "gross", 0], [56, "titel", "Der Transformationsweg"],
-  [57.5, "tasteImFrame", "s", 0],    // Taste, Fenster (0 = erstes)
-  [59,   "titel", ""],
-  [62,   "blitz"], [62, "gross", 1], [62, "titel", "Möbius-Generator"],
-  [65,   "blitz"], [65, "gross", 2], [65, "titel", "Plakat-Generator"],
-  [68,   "blitz"], [68, "gross", 3], [68, "titel", "Kompetenznachweis-Generator"],
-  [70,   "karten", false], [70, "titel", ""],
-  // Finale
-  [72,   "blitz"], [72, "buchstaben", "RAUM"], [72, "zoom", 0.9, 2],
-  [76,   "titel", "Räume für jeden"],
-  [84,   "blitz"], [84, "titel", ""], [84, "partikel", "TRANSFORMATIONSWEG"], [84, "zoom", 1.2, 5],
-  [87,   "ausblenden", 3],
-  // Neue Effekte ("ende" entfällt: Schlussbild bleibt bis zur Leertaste stehen)
-  [ 0, "balken", true], [54, "balken", false], [72, "balken", true],
-  [ 8, "glow", true], [54, "glow", false], [72, "glow", true], [87, "glow", false],
-  [44, "warp", true], [52, "warp", false]
-];
-
-// ===== Abspiel-Logik und Sound =====
 (() => {
-  const el = css => {
+  // ===== WANN LÄUFT WAS: [von, bis] in Sekunden =====
+  const ZEITEN = {
+    regen:  [[42, 47]],
+    balken: [[0, 34], [68, 90]],
+    echo:   [[14, 21]]
+  };
+  // ===== STEIGERUNG =====
+  // Lichtstreif: [Sekunde, Stärke von 0 bis 1]
+  const LICHT = [[30, 0.45], [42.28, 0.65], [68, 0.55], [70.5, 0.7], [73, 0.85], [83, 1], [83.5, 0.6], [85.5, 0.75], [87.5, 1]];
+  const ZEILEN = [[2, "> verbindung wird aufgebaut ..."], [7.5, ""], [42.5, "> hack_format.start()"], [46.6, ""]];
+
+  // ===== EXTERNE DATEIEN UND TEXTE (hier eintragen, sobald sie da sind) =====
+  const DATEIEN = {
+    altesBild: "alt.png",        // Szene 1 und 2; fehlt sie, erscheint ein Platzhalter
+    logo: "logo.svg",              // Szene 13; fehlt sie, steht dort "Transformationsweg"
+    hack: ""                       // Adresse des Hack-Interface; leer = Fenster 4 wie bisher
+  };
+  const TEXTE = { "3": "[Text zur 3]", "X": "[Text zum X]", "7": "[Text zur 7]" };
+
+  // ===== DREHBUCH: [Sekunde, Aktion, Wert] =====
+  const DREHBUCH = [
+    // Schockwellen mit [Stärke] und Sternenwolke in Stufen (0 bis 1)
+    [68, "wolke", 0.25], [68, "knall", 0.4],
+    [70.5, "wolke", 0.45], [70.5, "knall", 0.6],
+    [73, "wolke", 0.7], [73, "knall", 0.85],
+    [80, "wolke", 0],
+    [83, "finale"],
+    [85.5, "knall", 0.5], [87.5, "knall", 0.8],
+    [0,    "altesBild"],
+    [4,    "zerfall"],
+    [8,    "bandBauen"],
+    [13.8, "einrasten"],
+    [14.3, "blitz"], [14.3, "titel", "Kein Innen. Kein Außen."], [14.3, "drehen", true],
+    [15,   "pulse", true],
+    [21,   "titel", ""], [21, "pulse", false], [21, "drehen", false],
+    // Fahrt auf dem Band: Start 2 s bevor der Name stehen soll
+    [21,   "fahrt", 0], [24.5, "fahrt", 1], [28, "fahrt", 2],
+    [23,   "ankunft", 0], [26.5, "ankunft", 1], [30, "ankunft", 2],
+    [34,   "fahrtEnde"], [34, "fenster", 0],
+    [36,   "tasteImFrame", ["d", 0]],
+    [41.6, "fenster", -1], [41.6, "aufrichten"],
+    [42,   "einschlag", "Hackathons"],
+    [46.6, "wortWeg"],
+    [47,   "blitz"], [47, "fenster", 1],
+    [49,   "tasteImFrame", ["d", 1]],
+    [54,   "blitz"], [54, "fenster", 2],
+    [56,   "tasteImFrame", ["g", 2]],
+    [61,   "blitz"], [61, "fenster", 3],
+    [63,   "tasteImFrame", ["f", 3]],
+    [68,   "fenster", -1], [68, "frontal"], [68, "zeichen", "3"],
+    [70.5, "zeichen", "X"],
+    [73,   "zeichen", "7"],
+    [76,   "bandZurueck"], [76, "titel", "inszenieren"],
+    [78,   "titel", "implementieren"],
+    [80,   "titel", ""], [80, "logo"],
+    [83.5, "slogan", 0], [85.5, "slogan", 1], [87.5, "slogan", 2],
+    [88,   "ausblenden", 2],
+    [90,   "ende"]
+  ];
+
+  DREHBUCH.sort((a, b) => a[0] - b[0]);
+
+  // ===== Grundgerüst =====
+  const el = (css, eltern = document.body) => {
     const d = document.createElement("div");
     d.style.cssText = "position:fixed;display:none;pointer-events:none;" + css;
     d.addEventListener("click", e => e.stopPropagation());
-    document.body.appendChild(d);
+    eltern.appendChild(d);
     return d;
   };
   const sperre = el("inset:0;z-index:44"); sperre.style.pointerEvents = "auto";
   const blende = el("inset:0;z-index:45;background:#000");
-  const blitz = el("inset:0;z-index:47;background:#bfefff;opacity:0");
-  const titel = el("left:0;right:0;bottom:8vh;z-index:46;text-align:center;padding:0 4vw;font:700 clamp(28px,6vw,76px) var(--atk);color:var(--ink);text-shadow:0 0 6px #000,0 0 14px #000,0 0 30px var(--neon)");
+  const blitz = el("inset:0;z-index:49;background:#bfefff;opacity:0");
+  const schluss = el("inset:0;z-index:48;background:#000;opacity:0");
+  const SCHRIFT = "font-family:var(--atk);font-weight:700;color:var(--ink);text-shadow:0 0 6px #000,0 0 14px #000,0 0 30px var(--neon);";
+  const titel = el("left:0;right:0;bottom:8vh;z-index:46;text-align:center;padding:0 4vw;font-size:clamp(28px,6vw,76px);" + SCHRIFT);
+  const gross = el("inset:0;z-index:46;align-items:center;justify-content:center;font-size:12vw;" + SCHRIFT);
+  const nebentext = el("left:56vw;right:4vw;top:45vh;z-index:46;font-size:clamp(22px,3.5vw,52px);" + SCHRIFT);
+  const slogan = el("left:0;right:0;bottom:16vh;z-index:47;justify-content:center;gap:4vw;font-size:clamp(22px,4vw,56px);" + SCHRIFT);
+  const worte = ["inklusiv.", "interaktiv.", "immersiv."].map(w => {
+    const s = document.createElement("span"); slogan.appendChild(s); s.dataset.wort = w; return s;
+  });
 
+  let laeuft = false, t0 = 0, jetzt = 0, index = 0, takt = 0;
+  let out, duck, rauschen, zerre, hall;
   const WORT = LETTER_SEQUENCE.slice();
-  let laeuft = false, t0 = 0, index = 0, plan = [], fahrt = null, grundZoom = 1, takt = 0;
-  let out, duck, rauschen, zerre, hall, schlaege = [];
-  const toene = [playNodeSound, playDockSound]; // Klicktöne der Seite
+  const toene = [playNodeSound, playDockSound];
   const benutzt = new Set(); // Fenster, die nach dem Trailer neu geladen werden
 
   // ----- Synthesizer -----
@@ -132,7 +149,6 @@ const DREHBUCH = [
     o.start(t); o.stop(t + 0.65);
     duck.gain.setValueAtTime(0.3, t); // Sidechain-Pumpen
     duck.gain.linearRampToValueAtTime(1, t + 0.35);
-    schlaege.push(t);
   }
   function snare(t, peak = 0.55) {
     noise(t, 0.25, peak, "bandpass", 1500, 0, out);
@@ -153,7 +169,6 @@ const DREHBUCH = [
     }));
   }
   function boom(t) {
-    einschlaege.push(t);
     kick(t, 1.2);
     ton(t, 28, 3, 0.7, "sine", 200, out);
     noise(t, 2, 0.3, "lowpass", 900, 0, hall);
@@ -165,36 +180,31 @@ const DREHBUCH = [
     ton(t, n, len, 0.4, "sine", 300);
   };
 
-  // Ein Takt = 2 s
+  // Ein Takt = 2 s, 45 Takte
   function spieleTakt(n, t) {
-    const drop = n >= 22 && n < 36, pause = n === 20 || n === 21, finale = n >= 36 && n < 42;
-    // 4) Kurze Stille direkt vor dem Drop
-    if (n === 21) {
-      out.gain.setTargetAtTime(0, t + 1.6, 0.02);
+    const s = n * 2; // Sekunde im Trailer
+    if (s === 40) { // Riser und kurze Stille vor "Hackathons"
+      noise(t, 2, 0.4, "bandpass", 100, 6000);
+      out.gain.setTargetAtTime(0, t + 1.7, 0.02);
       out.gain.setValueAtTime(0.85, t + 1.99);
     }
-    // Liegender Grundton
-    if (n % 2 === 0 && n < 43) [-8, 8].forEach(d => ton(t, 28, 4.4, 0.14, "sawtooth", 220, duck, d));
-    if ([4, 12, 22, 27, 31, 36, 42].includes(n)) boom(t);
-    if (n < 4) { kick(t, 0.7); kick(t + 0.33, 0.4); }
-    if (n === 3 || n === 11) noise(t, 2, 0.2, "bandpass", 150, 4000);
-    if (n === 20) noise(t, 4, 0.45, "bandpass", 100, 6000);
-    if (n === 21) [0, 0.5, 1, 1.25, 1.5, 1.625].forEach((d, i) => kick(t + d, 0.4 + i * 0.1));
-    // Pulsierender Bass: fast nur E, am Taktende ein F
-    if (n >= 4 && n < 36 && !pause)
-      for (let i = 0; i < 8; i++) bass(t + i * 0.25, i === 7 && n % 2 ? 29 : 28, 0.23, drop ? 900 : 180 + n * 18);
-    if (n >= 4 && n < 12) { kick(t); kick(t + 1.25, 0.8); }
-    if (n >= 12 && n < 36 && !pause) { // gebrochener Beat
-      kick(t); kick(t + 0.75, 0.7); kick(t + 1.25, 0.9); snare(t + 0.5); snare(t + 1.5);
-      if (drop) for (let i = 0; i < 8; i++) noise(t + i * 0.25, 0.05, i % 2 ? 0.1 : 0.05, "highpass", 7000);
+    if (n % 2 === 0 && s < 86) [-8, 8].forEach(d => ton(t, 28, 4.4, 0.13, "sawtooth", 220, duck, d));
+    if (s < 8 && n % 2 === 0) { kick(t, 0.5); kick(t + 0.33, 0.3); } // Herzschlag
+    if (s === 12) noise(t, 2, 0.25, "bandpass", 150, 4000);
+    if (s === 78) noise(t + 2, 3, 0.2, "bandpass", 150, 3000);
+    if ((s >= 14 && s < 40) || (s >= 42 && s < 68)) {
+      const drop = s >= 42;
+      for (let i = 0; i < 8; i++) bass(t + i * 0.25, i === 7 && n % 2 ? 29 : 28, 0.23, drop ? 800 : 300);
+      kick(t, drop ? 1 : 0.7); kick(t + 1.25, 0.6);
+      if (s >= 34) { snare(t + 0.5, 0.4); snare(t + 1.5, 0.4); }
+      if (drop) for (let i = 0; i < 8; i++) noise(t + i * 0.25, 0.05, i % 2 ? 0.08 : 0.04, "highpass", 7000);
     }
-    // Finale: halbes Tempo mit Streicherfläche
-    if (finale) {
-      kick(t); snare(t + 1, 0.7);
-      const akkord = n < 38 ? [52, 55, 59] : n < 40 ? [48, 52, 55] : [50, 54, 57];
+    if (s >= 68 && s < 80) { // halbes Tempo mit Streicherfläche
+      kick(t, 0.8);
+      const akkord = s < 72 ? [52, 55, 59] : s < 76 ? [48, 52, 55] : [50, 54, 57];
       akkord.forEach(a => [-9, 9].forEach(d => ton(t, a, 2.4, 0.05, "sawtooth", 1400, hall, d)));
-      bass(t, n < 38 ? 28 : n < 40 ? 24 : 26, 1.8, 300);
     }
+    if (s === 80) [52, 55, 59, 64].forEach(a => [-9, 9].forEach(d => ton(t, a, 9, 0.035, "sawtooth", 1200, hall, d)));
   }
 
   function soundStart() {
@@ -218,17 +228,459 @@ const DREHBUCH = [
       for (let i = 0; i < k.length; i++) k[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / k.length, 3);
     }
     hall = audioCtx.createConvolver(); hall.buffer = impuls; hall.connect(out);
-    schlaege = [];
   }
 
-  // ----- Effekte -----
+  // ===== Bilder und Partikel =====
+  const ebene = (css, eltern = document.body) => {
+    const c = document.createElement("canvas");
+    c.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none;" + css;
+    eltern.appendChild(c);
+    return c;
+  };
+  const laden = src => { const i = new Image(); i.src = src; return i; };
+  const altesBild = laden(DATEIEN.altesBild), logoBild = laden(DATEIEN.logo);
+  const da = i => i.complete && i.naturalWidth > 0;
+
+  const staub = ebene("z-index:46;transition:opacity .5s"), stift = staub.getContext("2d");
+  let modus = "", modusAb = 0, teilchen = [], rechteck = null;
+
+  // Bild (oder Ersatz) mittig einpassen, Ergebnis ist ein bildschirmgroßes Canvas
+  function vorlage(bild, ersatz, breite, hoehe, mitteY) {
+    const c = document.createElement("canvas");
+    c.width = innerWidth; c.height = innerHeight;
+    const x = c.getContext("2d");
+    const bw = da(bild) ? bild.naturalWidth : 16, bh = da(bild) ? bild.naturalHeight : 9;
+    const f = Math.min(c.width * breite / bw, c.height * hoehe / bh);
+    const r = { x: (c.width - bw * f) / 2, y: c.height * mitteY - bh * f / 2, w: bw * f, h: bh * f };
+    if (da(bild)) x.drawImage(bild, r.x, r.y, r.w, r.h); else ersatz(x, r);
+    return { c, x, r };
+  }
+  const platzhalterAlt = (x, r) => {
+    const g = x.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h);
+    g.addColorStop(0, "#2C8CBE"); g.addColorStop(0.5, "#6a4c93"); g.addColorStop(1, "#c8553d");
+    x.fillStyle = g; x.fillRect(r.x, r.y, r.w, r.h);
+    x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle";
+    x.font = "700 " + r.h * 0.1 + "px sans-serif";
+    x.fillText("Altes Design (Platzhalter)", r.x + r.w / 2, r.y + r.h / 2);
+  };
+  const platzhalterLogo = (x, r) => {
+    x.fillStyle = "#e8fbff"; x.textAlign = "center"; x.textBaseline = "middle";
+    x.font = "700 " + r.w * 0.12 + "px sans-serif";
+    x.fillText("Transformationsweg", r.x + r.w / 2, r.y + r.h / 2);
+  };
+
+  // Bildschirmposition eines Punktes der 3D-Szene
+  const v3 = new THREE.Vector3();
+  function schirm(x, y, z) {
+    group.updateMatrixWorld(true);
+    v3.set(x, y, z).applyMatrix4(group.matrixWorld).project(camera);
+    return { x: (v3.x + 1) / 2 * innerWidth, y: (1 - v3.y) / 2 * innerHeight };
+  }
+  const anzahl = posArr.length / 3;
+  const sanft = q => { q = Math.min(1, Math.max(0, q)); return q * q * (3 - 2 * q); };
+  // ===== Partikel: fein, in Bildschirmauflösung =====
+  const EIS = [190, 232, 255];
+  const rgb = f => "rgb(" + f.map(w => Math.max(0, Math.min(255, w)) | 0).join(",") + ")";
+  const sanftStufen = (a, b) => [0, 1 / 3, 2 / 3, 1].map(q => rgb(a.map((w, i) => w + (b[i] - w) * q)));
+  function staubGroesse() { // scharf auch auf hochauflösenden Bildschirmen
+    const d = Math.min(2, devicePixelRatio || 1);
+    staub.width = innerWidth * d; staub.height = innerHeight * d;
+    stift.setTransform(d, 0, 0, d, 0, 0);
+  }
+
+  // Farbe im Flug: Pastell wird satt, dunkle Schrift wird hell, Weiß bleibt zart
+  function leuchtfarbe(r, g2, b) {
+    const max = Math.max(r, g2, b), min = Math.min(r, g2, b);
+    if (max < 90) return { f: [232, 251, 255], a: 1 };
+    if (max - min > 6) {
+      const mitte = (r + g2 + b) / 3;
+      return { f: [r, g2, b].map(w => mitte * 0.72 + (w - mitte) * 5), a: 0.95 };
+    }
+    return { f: [150, 205, 235], a: 0.3 };
+  }
+
+  let bildPixel = null;
+  function zeigeAltesBild() {
+    rechteck = vorlage(altesBild, platzhalterAlt, 0.82, 0.82, 0.5);
+    staubGroesse();
+    staub.style.display = "block"; staub.style.opacity = 1;
+    modus = "bild";
+  }
+  function zerfallStart() {
+    const { x, r, c } = rechteck;
+    try { bildPixel = x.getImageData(0, 0, c.width, c.height).data; }
+    catch (e) { bildPixel = null; console.warn("Bildfarben bei lokalem Öffnen (file://) nicht lesbar, nutze Ersatzfarben."); }
+    const schritt = Math.max(4, Math.sqrt(r.w * r.h / 26000));
+    teilchen = [];
+    for (let y = r.y; y < r.y + r.h; y += schritt)
+      for (let px = r.x; px < r.x + r.w; px += schritt) {
+        let f = [[44, 140, 190], [76, 201, 240], [232, 251, 255]][teilchen.length % 3];
+        if (bildPixel) {
+          const o = (((y + schritt / 2) | 0) * c.width + ((px + schritt / 2) | 0)) * 4;
+          if (bildPixel[o + 3] < 128) continue;
+          f = [bildPixel[o], bildPixel[o + 1], bildPixel[o + 2]];
+        }
+        const l = leuchtfarbe(f[0], f[1], f[2]);
+        if (l.a < 0.5 && Math.random() < 0.8) continue; // Weiß ausdünnen
+        const anteil = (px - r.x) / r.w;
+        teilchen.push({ x: px, y, jx: px, jy: y, alt: rgb(f), farbe: l.f, neu: rgb(l.f), a: l.a,
+          g: schritt + 0.6, ende: 1.2 + Math.random() * 1.8,
+          warte: anteil * 1.7 + Math.random() * 0.25,
+          vx: 25 + Math.random() * 55, vy: -15 - Math.random() * 45, phase: Math.random() * 6.28 });
+      }
+    modus = "zerfall"; modusAb = jetzt;
+  }
+  // Die vorhandenen Partikel formen das Band, Stück für Stück entlang der Schleife
+  function bandBauenStart() {
+    if (!teilchen.length) return;
+    const bunt = teilchen.filter(p => p.a > 0.5).sort(() => Math.random() - 0.5);
+    const rest = teilchen.filter(p => p.a <= 0.5).sort(() => Math.random() - 0.5);
+    const vorrat = bunt.concat(rest), n = Math.min(vorrat.length, 9000);
+    const form = vorrat.slice(0, n).map((p, k) => {
+      const i = Math.floor(k / n * anzahl), o = i * 3, u = i / anzahl;
+      const z = schirm(posArr[o], posArr[o + 1], posArr[o + 2]);
+      return { x: p.jx, y: p.jy, zx: z.x, zy: z.y, stufen: sanftStufen(p.farbe, EIS), a: 0.95,
+        g: p.gr || 2, ende: 1.5, phase: Math.random() * 6.28, warte: u * 3.6 + Math.random() * 0.25, dauer: 1.8 };
+    });
+    const weg = vorrat.slice(n).map(p => ({ x: p.jx, y: p.jy, g: p.gr || 2, neu: p.neu, a: p.a, fort: true }));
+    teilchen = form.concat(weg);
+    modus = "bau"; modusAb = jetzt;
+  }
+
+  // ===== Logo: feine Linien mit Farbverlauf, Schrift in Atkinson =====
+  const LOGO = { w: 4000, h: 3337 };
+  let logoSvg = null;
+  fetch(DATEIEN.logo).then(a => { if (!a.ok) throw new Error(a.status); return a.text(); }).then(text => {
+    const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+    const wege = [...doc.querySelectorAll("path")].map(p => {
+      const d = p.getAttribute("d"), z = d.match(/-?\d+(\.\d+)?/g).map(Number);
+      const breite = parseFloat((/stroke-width:([\d.]+)/.exec(p.getAttribute("style")) || [0, 3])[1]);
+      const mx = z.reduce((s, w, i) => i % 2 ? s : s + w, 0) / (z.length / 2);
+      const my = z.reduce((s, w, i) => i % 2 ? s + w : s, 0) / (z.length / 2);
+      return { pfad: new Path2D(d), breite, mx, my, px: z[0], py: z[1],
+        lauf: (Math.atan2(my - LOGO.h * 0.55, mx - LOGO.w / 2) / (Math.PI * 2) + 1.25) % 1 }; // Reihenfolge: einmal im Kreis
+    });
+    if (!wege.length) return;
+    const duenn = Math.min(...wege.map(w => w.breite));
+    wege.forEach(w => { w.kontur = w.breite > duenn * 1.02; });
+    wege.sort((a, b) => a.lauf - b.lauf);
+    const schrift = [...doc.querySelectorAll("text")].map(t => {
+      const m = /matrix\(([^)]+)\)/.exec(t.parentNode.getAttribute("transform") || "");
+      const [s, , , , dx, dy] = m ? m[1].split(",").map(Number) : [1, 0, 0, 1, 0, 0];
+      return { text: t.textContent, x: parseFloat(t.getAttribute("x")) * s + dx, y: parseFloat(t.getAttribute("y")) * s + dy, px: 288 * s };
+    });
+    logoSvg = { wege, schrift };
+  }).catch(() => {}); // lokal per Doppelklick: unten als Bild
+
+  const linienBild = document.createElement("canvas"), schein = document.createElement("canvas");
+  let lage0 = null, gezeichnet = 0;
+  function logoStart() {
+    wortSetzen(WORT); textPhase = "idle";
+    staubGroesse();
+    const f = Math.min(innerWidth * 0.72 / LOGO.w, innerHeight * 0.66 / LOGO.h);
+    lage0 = { f, x: (innerWidth - LOGO.w * f) / 2, y: innerHeight * 0.4 - LOGO.h * f / 2 };
+    linienBild.width = staub.width; linienBild.height = staub.height;
+    schein.width = Math.ceil(staub.width / 6); schein.height = Math.ceil(staub.height / 6);
+    gezeichnet = 0;
+    teilchen = [];
+    if (logoSvg && SCHALTER.partikel) { // Funkenflug vom Band zu den Linien
+      const w = logoSvg.wege, n = 2200;
+      teilchen = Array.from({ length: n }, (_, i) => {
+        const weg = w[Math.floor(i / n * w.length)], o = Math.floor(i / n * anzahl) * 3;
+        const a = schirm(posArr[o], posArr[o + 1], posArr[o + 2]);
+        return { x: a.x, y: a.y, zx: lage0.x + weg.px * f, zy: lage0.y + weg.py * f, phase: Math.random() * 6.28,
+          warte: i / n * 1.7, dauer: 1.1, g: 1 + Math.random() * 1.6 };
+      });
+    }
+    blenden(1, 0.8);
+    staub.style.display = "block"; staub.style.opacity = 1; modus = "logo"; modusAb = jetzt;
+    if (!SCHALTER.partikel) modusAb = jetzt - 3.5;
+  }
+
+  function logoLinien(bis) { // neu hinzukommende Linien nur einmal zeichnen
+    const { wege } = logoSvg, { f, x, y } = lage0;
+    const c = linienBild.getContext("2d"), d = linienBild.width / innerWidth;
+    c.setTransform(d * f, 0, 0, d * f, d * x, d * y);
+    const verlauf = c.createLinearGradient(0, LOGO.h, LOGO.w, 0);
+    verlauf.addColorStop(0, "#2C8CBE"); verlauf.addColorStop(0.5, "#4cc9f0"); verlauf.addColorStop(1, "#e8fbff");
+    c.lineCap = c.lineJoin = "round";
+    for (; gezeichnet < bis; gezeichnet++) {
+      const w = wege[gezeichnet];
+      c.strokeStyle = w.kontur ? "#e8fbff" : verlauf;
+      c.lineWidth = (w.kontur ? 2 : 0.75) / f;
+      c.stroke(w.pfad);
+    }
+  }
+  function logoBildZeichnen(s) {
+    const deck = sanft(s / 0.5);
+    if (!logoSvg) { // Ersatz ohne Vektordaten
+      const v = vorlage(logoBild, platzhalterLogo, 0.72, 0.66, 0.4);
+      v.x.globalCompositeOperation = "source-in"; v.x.fillStyle = "#bfefff"; v.x.fillRect(0, 0, v.c.width, v.c.height);
+      stift.globalAlpha = sanft(s / 3); stift.drawImage(v.c, 0, 0, innerWidth, innerHeight); stift.globalAlpha = 1;
+      return;
+    }
+    const { wege, schrift } = logoSvg, { f, x, y } = lage0;
+    logoLinien(Math.floor(wege.length * Math.min(1, Math.max(0, (s - 0.8) / 2))));
+    const sc = schein.getContext("2d");
+    sc.clearRect(0, 0, schein.width, schein.height);
+    sc.drawImage(linienBild, 0, 0, schein.width, schein.height);
+    stift.globalCompositeOperation = "lighter";
+    stift.globalAlpha = 0.75 * deck; stift.drawImage(schein, 0, 0, innerWidth, innerHeight);
+    stift.globalAlpha = 1; stift.drawImage(linienBild, 0, 0, innerWidth, innerHeight);
+    stift.globalCompositeOperation = "source-over";
+    const q = sanft((s - 2.4) / 0.8); // Schrift kommt zum Schluss, leicht aus der Tiefe
+    if (q > 0) {
+      const zoom = 1.12 - 0.12 * q, mx = x + LOGO.w * f / 2, my = y + LOGO.h * f * 0.57;
+      stift.save();
+      stift.translate(mx, my); stift.scale(zoom, zoom); stift.translate(-mx, -my);
+      stift.globalAlpha = q; stift.fillStyle = "#fff"; stift.shadowColor = "#4cc9f0"; stift.shadowBlur = 22;
+      schrift.forEach(t => {
+        stift.font = "700 " + t.px * f + "px 'Atkinson Hyperlegible', sans-serif";
+        stift.fillText(t.text, x + t.x * f, y + t.y * f);
+      });
+      stift.restore();
+    }
+  }
+
+  function partikelBild() {
+    if (!modus) return;
+    const s = jetzt - modusAb;
+    stift.setTransform(1, 0, 0, 1, 0, 0); stift.clearRect(0, 0, staub.width, staub.height);
+    const d = staub.width / innerWidth; stift.setTransform(d, 0, 0, d, 0, 0);
+    stift.globalAlpha = 1; stift.globalCompositeOperation = "source-over";
+    if (modus === "bild") { stift.drawImage(rechteck.c, 0, 0); return; }
+    if (modus === "zerfall") {
+      const { r, c } = rechteck, front = s / 1.7 * r.w; // Welle von links: rechts davon steht das Bild noch
+      if (front < r.w) stift.drawImage(c, r.x + front, r.y, r.w - front, r.h, r.x + front, r.y, r.w - front, r.h);
+      teilchen.forEach(p => {
+        const a = s - p.warte;
+        if (a <= 0) return;
+        const q = sanft(a / 0.9);
+        p.jx = p.x + p.vx * a * q + Math.sin(p.y * 0.012 + a * 1.8) * 34 * q;
+        p.jy = p.y + p.vy * a * q + Math.cos(p.x * 0.01 + a * 1.5) * 26 * q;
+        p.gr = p.g + (p.ende - p.g) * q;
+        stift.globalAlpha = 1 + (p.a - 1) * q;
+        stift.fillStyle = a < 0.3 ? p.alt : p.neu;
+        stift.fillRect(p.jx, p.jy, p.gr, p.gr);
+      });
+      return;
+    }
+    stift.globalCompositeOperation = "lighter";
+    if (modus === "bau") {
+      teilchen.forEach(p => {
+        if (p.fort) { // überzählige Punkte verglühen
+          if (s > 2) return;
+          stift.globalAlpha = p.a * (1 - s / 2); stift.fillStyle = p.neu;
+          stift.fillRect(p.x + s * 30, p.y - s * 20, p.g, p.g);
+          return;
+        }
+        const q = sanft((s - p.warte) / p.dauer), bogen = Math.sin(q * Math.PI);
+        const x = p.x + (p.zx - p.x) * q + Math.cos(p.phase) * 70 * bogen;
+        const y = p.y + (p.zy - p.y) * q + Math.sin(p.phase) * 70 * bogen;
+        const g = p.g + (p.ende - p.g) * q;
+        stift.globalAlpha = p.a; stift.fillStyle = p.stufen[Math.round(q * 3)];
+        stift.fillRect(x, y, g, g);
+      });
+    } else if (modus === "logo") {
+      stift.fillStyle = "#9fe3ff";
+      teilchen.forEach(p => {
+        const q = sanft((s - p.warte) / p.dauer), rest = 1 - sanft((s - p.warte - p.dauer) / 0.5);
+        if (rest <= 0 || s < p.warte) return;
+        const bogen = Math.sin(q * Math.PI);
+        stift.globalAlpha = 0.9 * rest;
+        stift.fillRect(p.x + (p.zx - p.x) * q + Math.cos(p.phase) * 50 * bogen,
+          p.y + (p.zy - p.y) * q + Math.sin(p.phase) * 50 * bogen, p.g, p.g);
+      });
+      stift.globalCompositeOperation = "source-over";
+      logoBildZeichnen(s);
+    }
+    stift.globalAlpha = 1; stift.globalCompositeOperation = "source-over";
+  }
+
+  // ===== Glow, Einschlag, Glitch, Schockwelle =====
+  const glow = ebene("z-index:1;mix-blend-mode:screen;filter:blur(12px) brightness(2)");
+  const glowStift = glow.getContext("2d");
+  const stoer = ebene("z-index:43"), stoerStift = stoer.getContext("2d");
+  const welle = ebene("z-index:43"), welleStift = welle.getContext("2d");
+  let glowAb = -9, pulsAb = -9, knallAb = -9, wucht = 1, sternStufe = 0;
+
+  const geister = [0, 1, 2].map(() => {
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x4cc9f0, wireframe: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.visible = false; m.frustumCulled = false; group.add(m);
+    return m;
+  });
+
+  function effektBild() {
+    const gs = Math.max(0, 1 - (jetzt - glowAb) / 1.2);
+    glow.style.display = SCHALTER.glow && gs > 0 ? "block" : "none";
+    if (SCHALTER.glow && gs > 0) { glow.style.opacity = gs; glowStift.drawImage(canvas, 0, 0, glow.width, glow.height); }
+
+    const a = jetzt - knallAb;
+    const k = SCHALTER.wackeln && a >= 0 ? Math.exp(-a * 5) * wucht : 0;
+    canvas.style.transform = k > 0.01 ? "translate(" + (Math.random() - 0.5) * 30 * k + "px," + (Math.random() - 0.5) * 30 * k + "px)" : "";
+    geister.forEach((m, i) => {
+      const b = a - i * 0.14;
+      m.visible = SCHALTER.druckwelle && b >= 0 && b < 0.9;
+      if (m.visible) { m.scale.setScalar(1 + b * 1.8); m.material.opacity = 0.5 * wucht * (1 - b / 0.9); }
+    });
+    welleStift.clearRect(0, 0, welle.width, welle.height);
+    if (SCHALTER.welle && a >= 0 && a < 0.9) {
+      welleStift.strokeStyle = "rgba(160,235,255," + wucht * (1 - a / 0.9) + ")";
+      welleStift.lineWidth = 2 + 22 * wucht * (1 - a / 0.9);
+      welleStift.beginPath();
+      welleStift.arc(welle.width / 2, welle.height / 2, a * welle.width * 0.8, 0, Math.PI * 2);
+      welleStift.stroke();
+    }
+    stoerStift.clearRect(0, 0, stoer.width, stoer.height);
+    if (SCHALTER.glitch && wucht >= 0.8 && a >= 0 && a < 0.35) // kurzer Glitch
+      for (let i = 0; i < 9; i++) {
+        stoerStift.fillStyle = i % 2 ? "rgba(255,42,109,.35)" : "rgba(5,217,232,.35)";
+        stoerStift.fillRect((Math.random() - 0.5) * 160, Math.random() * stoer.height, stoer.width, 2 + Math.random() * 14);
+      }
+  }
+
+  // Titel entschlüsseln sich von links nach rechts
+  const ZEICHEN = "0123456789∞<>/{}";
+  const zufall = () => ZEICHEN[Math.random() * ZEICHEN.length | 0];
+  let schriften = new Map();
+  const schreibe = (ziel, text) => { ziel.textContent = ""; text ? schriften.set(ziel, { text, ab: jetzt }) : schriften.delete(ziel); };
+  function schriftBild() {
+    schriften.forEach((s, ziel) => {
+      const fertig = Math.floor((jetzt - s.ab) / 0.7 * s.text.length);
+      ziel.textContent = [...s.text].map((z, i) => i < fertig || z === " " ? z : zufall()).join("");
+      if (fertig >= s.text.length) schriften.delete(ziel);
+    });
+  }
+
+  // ===== Zeichen 3, X, 7 aus dem Band =====
+  const FORMEN = {
+    "3": [[-.55,.75],[-.2,.95],[.3,.92],[.6,.65],[.58,.28],[.3,.02],[.62,-.25],[.62,-.62],[.32,-.92],[-.2,-.95],[-.57,-.74],[-.42,-.58],[-.15,-.72],[.22,-.7],[.36,-.45],[.22,-.18],[-.18,-.12],[-.18,.12],[.2,.18],[.33,.45],[.2,.7],[-.15,.73],[-.4,.58]],
+    "X": [[-.68,.92],[-.4,.92],[0,.26],[.4,.92],[.68,.92],[.17,0],[.68,-.92],[.4,-.92],[0,-.26],[-.4,-.92],[-.68,-.92],[-.17,0]],
+    "7": [[-.6,.92],[0,.92],[.6,.92],[.6,.7],[.3,-.1],[.02,-.92],[-.28,-.92],[0,-.1],[.28,.66],[-.6,.66]]
+  };
+  const original = getLetterWaypoints;
+  getLetterWaypoints = z => FORMEN[z] || original(z);
+  Object.keys(FORMEN).forEach(z => { LETTER_GRIDS[z] = buildLetterGrid(z); });
+  getLetterWaypoints = original;
+  const wortSetzen = liste => LETTER_SEQUENCE.splice(0, LETTER_SEQUENCE.length, ...liste);
+
+  // ===== Kamera und Drehung =====
+  let fahrt = null;
+  const lage = (zielX, sek) => {
+    spin = false;
+    ry = Math.atan2(Math.sin(ry), Math.cos(ry)); // kürzester Weg nach vorn
+    fahrt = { rx, ry, zielX, ab: jetzt, sek };
+  };
+
+  // ===== Regie =====
+  const taste = key => dispatchEvent(new KeyboardEvent("keydown", { key }));
+  const blenden = (ziel, sek = 0) => { blende.style.transition = sek ? "opacity " + sek + "s" : "none"; blende.style.opacity = ziel; };
+  const titelVon4 = () => cards[3].querySelector(".ttl");
+
+  const AKTIONEN = {
+    altesBild: () => { blenden(1); spin = false; rx = R0; ry = 0; zeigeAltesBild(); },
+    zerfall: () => { if (SCHALTER.partikel) zerfallStart(); else staub.style.opacity = 0; },
+    knall: staerke => {
+      knallAb = jetzt; wucht = staerke; glowAb = jetzt;
+      kick(audioCtx.currentTime, staerke);
+    },
+    wolke: stufe => { sternStufe = stufe; },
+    // Logo steht: Band ausblenden, dahinter öffnet sich der Sternenraum
+    finale: () => {
+      group.visible = false; blenden(0, 0.4);
+      sternStufe = 0.45; knallAb = jetzt; wucht = 1;
+      AKTIONEN.blitz(); boom(audioCtx.currentTime);
+    },
+    bandBauen: () => { if (SCHALTER.partikel) bandBauenStart(); else blenden(0, 4); },
+    einrasten: () => { blenden(0, 0.3); glowAb = jetzt; staub.style.opacity = 0; setTimeout(() => { if (laeuft && modus === "bau") modus = ""; }, 600); },
+    blitz: () => blitz.animate([{ opacity: 0.8 }, { opacity: 0 }], { duration: 450, easing: "ease-out" }),
+    titel: text => schreibe(titel, text),
+    drehen: an => { spin = an; },
+    pulse: an => { if (pulsesActive !== an) taste("p"); },
+    aufrichten: () => { fahrt = null; rx = R0; ry = 0; spin = true; }, // Band wieder von vorn
+    frontal: () => {
+      lage(0, 1);
+      if (innerWidth > innerHeight) group.position.x = -fitDist * Math.tan(Math.PI / 8) * innerWidth / innerHeight * 0.3;
+      nebentext.style.display = "block";
+    },
+    // Fahrt von Wirklogik zu Wirklogik (steckt in der index.html)
+    fahrt: nr => { wirklogik(nr); logikEl.style.visibility = "visible"; },
+    ankunft: nr => {
+      schreibe(logikEl, WIRKLOGIKEN[nr].name);
+      glowAb = jetzt; kick(audioCtx.currentTime, 0.7);
+    },
+    fahrtEnde: () => { schriften.delete(logikEl); wirklogik(-1); },
+    // genau ein Fenster groß zeigen, ohne dass die anderen kurz erscheinen (-1 = keins)
+    fenster: nr => cards.forEach((c, k) => {
+      c.classList.toggle("open", k === nr);
+      c.classList.toggle("big", k === nr);
+      c.classList.remove("closing");
+    }),
+    tasteImFrame: ([key, nr]) => {
+      try { // klappt nur, wenn beide Seiten auf derselben Domain liegen
+        const w = cards[nr].querySelector("iframe").contentWindow;
+        const daten = { key, code: "Key" + key.toUpperCase(), keyCode: key.toUpperCase().charCodeAt(0), bubbles: true };
+        w.document.body.dispatchEvent(new w.KeyboardEvent("keydown", daten));
+        w.document.body.dispatchEvent(new w.KeyboardEvent("keyup", daten));
+        benutzt.add(nr);
+      } catch (err) {
+        console.warn("Taste im Fenster nicht möglich:", err);
+      }
+    },
+    einschlag: text => {
+      gross.textContent = text; gross.style.display = "flex";
+      gross.animate([{ transform: "scale(4)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 280, easing: "cubic-bezier(.6,0,1,1)" });
+      setTimeout(() => { if (!laeuft) return; knallAb = audioCtx.currentTime; wucht = 1; AKTIONEN.blitz(); }, 280);
+      boom(audioCtx.currentTime + 0.28);
+    },
+    wortWeg: () => { gross.style.display = "none"; },
+    zeichen: z => {
+      if (textPhase === "idle") seqCurrentArr.set(bandBaseArr);
+      wortSetzen([z]); textSeqIndex = 0; textPhaseTime = 0;
+      seqFromArr.set(seqCurrentArr); seqToArr.set(LETTER_GRIDS[z]); textPhase = "morphing";
+      schreibe(nebentext, TEXTE[z]);
+    },
+    bandZurueck: () => {
+      toggleTextSequence(false);
+      schreibe(nebentext, ""); nebentext.style.display = "none";
+      layout(); spin = true; fahrt = null; rx = R0;
+    },
+    logo: logoStart,
+    slogan: i => { slogan.style.display = "flex"; worte[i].style.visibility = "visible"; schreibe(worte[i], worte[i].dataset.wort); },
+    ausblenden: sek => {
+      schluss.style.display = "block";
+      schluss.animate([{ opacity: 0 }, { opacity: 1 }], { duration: sek * 1000, easing: "ease-in", fill: "forwards" });
+      out.gain.setTargetAtTime(0, audioCtx.currentTime, sek / 3);
+    },
+    ende: () => {
+      stoppen();
+      // weich zurück zur normalen Startseite
+      schluss.style.display = "block";
+      schluss.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800 }).onfinish = () => { schluss.style.display = "none"; };
+    }
+  };
+
+  // ===== Filmlook: dunkle Ränder und bewegtes Korn =====
+  const rand = el("inset:0;z-index:47;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75))");
+  const korn = el("inset:-100px;z-index:47;opacity:.06");
+  const muster = document.createElement("canvas");
+  muster.width = muster.height = 128;
+  const bild = muster.getContext("2d").createImageData(128, 128);
+  for (let i = 0; i < bild.data.length; i += 4) {
+    bild.data[i] = bild.data[i + 1] = bild.data[i + 2] = Math.random() * 255;
+    bild.data[i + 3] = 255;
+  }
+  muster.getContext("2d").putImageData(bild, 0, 0);
+  korn.style.backgroundImage = "url(" + muster.toDataURL() + ")";
+
+  // ===== Zuschaltbare Effekte =====
   // 1) Code-Regen: pro Spalte fällt ein Zeichen, alte verblassen
   const regen = document.createElement("canvas");
   regen.style.cssText = "position:fixed;inset:0;z-index:44;pointer-events:none;display:none;transition:opacity .8s;opacity:0";
   document.body.appendChild(regen);
-  const stift = regen.getContext("2d");
-  const ZEICHEN = "アカサタナハマヤラワ0123456789∞<>/{}";
-  const zufall = () => ZEICHEN[Math.random() * ZEICHEN.length | 0];
+  const regenStift = regen.getContext("2d");
+  const REGEN_ZEICHEN = "アカサタナハマヤラワ0123456789∞<>/{}";
+  const regenZeichen = () => REGEN_ZEICHEN[Math.random() * REGEN_ZEICHEN.length | 0];
   let tropfen = [], letzterRegen = 0;
   function regenStart() {
     regen.width = innerWidth; regen.height = innerHeight;
@@ -237,54 +689,19 @@ const DREHBUCH = [
   function regenBild(jetzt) {
     if (jetzt - letzterRegen < 0.05) return; // 20 Bilder pro Sekunde
     letzterRegen = jetzt;
-    stift.globalCompositeOperation = "destination-out"; // Spur ausblenden
-    stift.fillStyle = "rgba(0,0,0,.14)";
-    stift.fillRect(0, 0, regen.width, regen.height);
-    stift.globalCompositeOperation = "source-over";
-    stift.font = "16px monospace"; stift.fillStyle = "#4cc9f0";
+    regenStift.globalCompositeOperation = "destination-out"; // Spur ausblenden
+    regenStift.fillStyle = "rgba(0,0,0,.14)";
+    regenStift.fillRect(0, 0, regen.width, regen.height);
+    regenStift.globalCompositeOperation = "source-over";
+    regenStift.font = "16px monospace"; regenStift.fillStyle = "#4cc9f0";
     tropfen.forEach((y, i) => {
-      stift.fillText(zufall(), i * 18, y * 18);
+      regenStift.fillText(regenZeichen(), i * 18, y * 18);
       tropfen[i] = y * 18 > regen.height && Math.random() > 0.96 ? 0 : y + 1;
     });
   }
-  // 2) Titel entschlüsseln sich von links nach rechts
-  let text = "", textAb = 0;
-  function titelBild(jetzt) {
-    if (!textAb) return;
-    const fertig = Math.floor((jetzt - textAb) / 0.7 * text.length);
-    titel.textContent = [...text].map((z, i) => i < fertig || z === " " ? z : zufall()).join("");
-    if (fertig >= text.length) textAb = 0;
-  }
-  // 3) Einschlag: Wackeln und Farbsplit bei jedem Boom
-  let einschlaege = [];
-  function einschlagBild(jetzt) {
-    while (einschlaege.length > 1 && einschlaege[1] <= jetzt) einschlaege.shift();
-    const k = SCHALTER.wackeln && einschlaege[0] <= jetzt ? Math.exp(-(jetzt - einschlaege[0]) * 5) : 0;
-    const dx = (Math.random() - 0.5) * 30 * k, dy = (Math.random() - 0.5) * 30 * k;
-    canvas.style.transform = "translate(" + dx + "px," + dy + "px)";
-    titel.style.textShadow = (14 * k) + "px 0 #ff2a6d," + (-14 * k) + "px 0 #05d9e8,0 0 14px #000,0 0 30px var(--neon)";
-  }
-
   // 5) Kinobalken
   const balken = ["top", "bottom"].map(seite => el("left:0;right:0;height:9vh;" + seite + ":0;z-index:45;background:#000;transition:transform .8s"));
   const balkenZeigen = an => balken.forEach((b, i) => { b.style.transform = an ? "none" : "translateY(" + (i ? 100 : -100) + "%)"; });
-
-  // 6) Glow: kleines, unscharfes Abbild der 3D-Szene darübergelegt
-  const ebene = css => {
-    const c = document.createElement("canvas");
-    c.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none;" + css;
-    document.body.appendChild(c);
-    return c;
-  };
-  const glow = ebene("z-index:1;mix-blend-mode:screen;filter:blur(12px) brightness(2)");
-  const glowStift = glow.getContext("2d");
-  let glowAn = false;
-  function glowBild() {
-    glow.style.display = glowAn ? "block" : "none";
-    if (!glowAn) return;
-    glowStift.drawImage(canvas, 0, 0, glow.width, glow.height);
-    glow.style.transform = canvas.style.transform;
-  }
 
   // 7) Warp: Sterne rasen aus der Mitte nach außen
   const warp = ebene("z-index:3;mix-blend-mode:screen");
@@ -305,70 +722,6 @@ const DREHBUCH = [
       warpStift.stroke();
       if (st.r > w * 0.7) st.r = 30 + Math.random() * 80;
     });
-  }
-
-  // 8) Partikel fliegen zusammen und bilden den Schlusstitel
-  const staub = ebene("z-index:46");
-  const staubStift = staub.getContext("2d");
-  let teilchen = [];
-  function partikelText(wortlaut) {
-    const w = staub.width = innerWidth, h = staub.height = innerHeight;
-    // Text unsichtbar zeichnen und merken, wo Pixel liegen
-    staubStift.font = "700 100px sans-serif";
-    const groesse = Math.min(h * 0.2, 90 * w / staubStift.measureText(wortlaut).width);
-    staubStift.font = "700 " + groesse + "px sans-serif";
-    staubStift.textAlign = "center"; staubStift.textBaseline = "middle";
-    staubStift.fillText(wortlaut, w / 2, h / 2);
-    const pixel = staubStift.getImageData(0, 0, w, h).data;
-    const schritt = Math.max(3, Math.round(groesse / 28));
-    teilchen = [];
-    for (let y = 0; y < h; y += schritt)
-      for (let x = 0; x < w; x += schritt)
-        if (pixel[(y * w + x) * 4 + 3] > 128)
-          teilchen.push({ x: Math.random() * w, y: Math.random() * h, zx: x, zy: y, tempo: 0.03 + Math.random() * 0.06, punkt: schritt * 0.7 });
-    staub.style.display = "block";
-  }
-  function partikelBild() {
-    if (staub.style.display === "none") return;
-    staubStift.clearRect(0, 0, staub.width, staub.height);
-    staubStift.fillStyle = "#e8fbff";
-    teilchen.forEach(p => {
-      p.x += (p.zx - p.x) * p.tempo; // jedes Bild ein Stück näher ans Ziel
-      p.y += (p.zy - p.y) * p.tempo;
-      staubStift.fillRect(p.x, p.y, p.punkt, p.punkt);
-    });
-  }
-
-  // 9) Glitch: verschobene Streifen der 3D-Szene
-  const stoer = ebene("z-index:3");
-  const stoerStift = stoer.getContext("2d");
-  let stoerBis = 0;
-  function glitchBild(jetzt) {
-    const an = jetzt < stoerBis;
-    stoer.style.display = an ? "block" : "none";
-    if (!an) return;
-    const w = stoer.width, h = stoer.height, f = canvas.height / h;
-    stoerStift.clearRect(0, 0, w, h);
-    for (let i = 0; i < 9; i++) {
-      const y = Math.random() * h, hoehe = 4 + Math.random() * 40, dx = (Math.random() - 0.5) * 160;
-      stoerStift.drawImage(canvas, 0, y * f, canvas.width, hoehe * f, dx, y, w, hoehe);
-      stoerStift.fillStyle = i % 2 ? "rgba(255,42,109,.25)" : "rgba(5,217,232,.25)";
-      stoerStift.fillRect(dx, y, w, 2);
-    }
-  }
-
-  // 10) Schockwelle: ein Ring läuft vom Zentrum nach außen
-  const welle = ebene("z-index:43");
-  const welleStift = welle.getContext("2d");
-  function welleBild(jetzt) {
-    const w = welle.width, h = welle.height, alter = jetzt - einschlaege[0];
-    welleStift.clearRect(0, 0, w, h);
-    if (!SCHALTER.welle || !(alter >= 0 && alter < 0.9)) return;
-    welleStift.strokeStyle = "rgba(160,235,255," + (1 - alter / 0.9) + ")";
-    welleStift.lineWidth = 2 + 22 * (1 - alter / 0.9);
-    welleStift.beginPath();
-    welleStift.arc(w / 2, h / 2, alter * w * 0.8, 0, Math.PI * 2);
-    welleStift.stroke();
   }
 
   // 11) Terminal: Text wird Zeichen für Zeichen getippt
@@ -404,208 +757,205 @@ const DREHBUCH = [
   wolkeGeo.setAttribute("position", new THREE.BufferAttribute(orte, 3));
   const wolke = new THREE.Points(wolkeGeo, new THREE.PointsMaterial({ color: 0x4cc9f0, size: 0.035, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
   wolke.visible = false; scene.add(wolke);
-
-  // 14) Druckwelle: drei Kopien des Bandes wachsen und verblassen
-  const geister = [0, 1, 2].map(() => {
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x4cc9f0, wireframe: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    m.visible = false; m.frustumCulled = false; group.add(m);
-    return m;
-  });
-
-  function raumBild(jetzt) {
-    const alter = jetzt - einschlaege[0];
-    const stoss = alter >= 0 ? Math.exp(-alter * 3) : 0;
-    wolke.visible = SCHALTER.sterne;
-    wolke.rotation.y = jetzt * 0.05;
-    wolke.scale.setScalar(1 + 0.3 * stoss);
-    geister.forEach((m, i) => {
-      const a = alter - i * 0.14;
-      m.visible = SCHALTER.druckwelle && a >= 0 && a < 0.9;
-      if (!m.visible) return;
-      m.scale.setScalar(1 + a * 1.8);
-      m.material.opacity = 0.5 * (1 - a / 0.9);
-    });
-  }
+  queueMicrotask(() => { wolke.material.map = glowTex; wolke.material.needsUpdate = true; }); // runde, weiche Sterne
 
   // 15) Lichtstreif wie bei einer Kinolinse
   const streif = el("left:0;right:0;top:50%;height:4px;z-index:43;background:linear-gradient(90deg,transparent,#4cc9f0 25%,#fff 50%,#4cc9f0 75%,transparent);box-shadow:0 0 30px 8px rgba(76,201,240,.6)");
 
-  // 16) Filmlook: dunkle Ränder und bewegtes Korn
-  const rand = el("inset:0;z-index:42;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75))");
-  const korn = el("inset:-100px;z-index:42;opacity:.07");
-  const muster = document.createElement("canvas");
-  muster.width = muster.height = 128;
-  const bild = muster.getContext("2d").createImageData(128, 128);
-  for (let i = 0; i < bild.data.length; i += 4) {
-    bild.data[i] = bild.data[i + 1] = bild.data[i + 2] = Math.random() * 255;
-    bild.data[i + 3] = 255;
-  }
-  muster.getContext("2d").putImageData(bild, 0, 0);
-  korn.style.backgroundImage = "url(" + muster.toDataURL() + ")";
-
-  function kinoBild(puls) {
-    streif.style.opacity = SCHALTER.lichtstreif ? puls * 0.55 : 0;
-    korn.style.transform = "translate(" + Math.random() * 90 + "px," + Math.random() * 90 + "px)";
-  }
-
-  // Größen neu setzen, z. B. beim Wechsel ins Vollbild
-  addEventListener("resize", () => {
-    if (!laeuft) return;
-    regenStart();
-    stoer.width = welle.width = warp.width = innerWidth;
-    stoer.height = welle.height = warp.height = innerHeight;
-    glow.width = Math.ceil(innerWidth / 4); glow.height = Math.ceil(innerHeight / 4);
-    echo.width = Math.ceil(innerWidth / 2); echo.height = Math.ceil(innerHeight / 2);
-  });
-
-  function effekteStart() {
-    streif.style.display = "block";
-    rand.style.display = korn.style.display = SCHALTER.filmlook ? "block" : "none";
-    if (SCHALTER.vollbild) {
-      sperre.style.cursor = "none";
-      document.documentElement.requestFullscreen?.()?.catch(() => {});
-    }
-    stoer.width = welle.width = innerWidth; stoer.height = welle.height = innerHeight;
-    echo.width = Math.ceil(innerWidth / 2); echo.height = Math.ceil(innerHeight / 2);
-    stoerBis = 0; zeile = ""; echoAn = false;
-    welle.style.display = konsole.style.display = "block";
-    glow.width = Math.ceil(innerWidth / 4); glow.height = Math.ceil(innerHeight / 4);
+  function zusatzStart() {
+    regenStart(); regen.style.display = "block"; regen.style.opacity = 0;
     warp.width = innerWidth; warp.height = innerHeight;
-    sterne = Array.from({ length: 160 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random() * innerWidth * 0.6 }));
+    sterne = Array.from({ length: 320 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random() * innerWidth * 0.6 }));
+    echo.width = Math.ceil(innerWidth / 2); echo.height = Math.ceil(innerHeight / 2);
     balken.forEach(b => { b.style.display = "block"; });
     balkenZeigen(false);
+    konsole.style.display = streif.style.display = "block";
+    streif.style.opacity = 0; zeile = "";
   }
-  function effekteStopp() {
-    echoAn = false;
+  function zusatzStopp() {
+    [regen, warp, echo, konsole, streif, ...balken].forEach(e => { e.style.display = "none"; });
     wolke.visible = false;
-    geister.forEach(m => { m.visible = false; });
-    [stoer, welle, echo, konsole, streif, rand, korn].forEach(e => { e.style.display = "none"; });
-    glowAn = false;
-    glow.style.display = warp.style.display = staub.style.display = "none";
-    balken.forEach(b => { b.style.display = "none"; });
+  }
+  function zusatzBild(t) {
+    const an = name => SCHALTER[name] && ZEITEN[name].some(([von, bis]) => t >= von && t < bis);
+    regen.style.opacity = an("regen") ? 0.55 : 0;
+    if (SCHALTER.regen) regenBild(jetzt);
+    balkenZeigen(an("balken"));
+    // Warp nur im Flug: je schneller die Fahrt, desto stärker
+    const tempo = logikIdx >= 0 ? Math.sin(Math.PI * logikZeit / FAHRZEIT) : 0;
+    warp.style.display = SCHALTER.warp && tempo > 0.05 ? "block" : "none";
+    warp.style.opacity = Math.min(1, tempo * 1.4);
+    warpBild();
+    if (!echoAn && an("echo")) echoStift.clearRect(0, 0, echo.width, echo.height);
+    echoAn = an("echo"); echoBild();
+    wolke.visible = SCHALTER.sterne && sternStufe > 0;
+    wolke.geometry.setDrawRange(0, Math.floor(wolke.geometry.attributes.position.count * sternStufe));
+    wolke.material.size = 0.05 + 0.06 * sternStufe;
+    wolke.rotation.y = jetzt * (0.05 + 0.2 * sternStufe);
+    const z = SCHALTER.terminal ? ZEILEN.filter(e => e[0] <= t).pop() : null;
+    zeile = z ? z[1] : "";
+    if (z) zeileAb = t0 + z[0];
+    terminalBild(jetzt);
+    const schlag = LICHT.filter(l => l[0] <= t).pop();
+    const hell = SCHALTER.lichtstreif && schlag ? schlag[1] * Math.exp(-(t - schlag[0]) * 4) : 0;
+    streif.style.opacity = hell;
+    streif.style.transform = "scaleY(" + (1 + 2.5 * hell) + ")";
+    const k = jetzt - knallAb; // Wolke dehnt sich beim Einschlag aus
+    wolke.scale.setScalar(1 + (k >= 0 ? 0.9 * wucht * Math.exp(-k * 1.6) : 0));
   }
 
-  // ----- Regie -----
-  const taste = key => dispatchEvent(new KeyboardEvent("keydown", { key }));
-  const blenden = (ziel, sek = 1) => { blende.style.transition = "opacity " + sek + "s"; blende.style.opacity = ziel; };
-  const verdrillen = wert => { twistStart = twistValue; twistTarget = wert; twistElapsed = 0; };
-  const wort = text => LETTER_SEQUENCE.splice(0, LETTER_SEQUENCE.length, ...text);
-
-  const AKTIONEN = {
-    schwarz: () => { blende.style.transition = "none"; blende.style.opacity = 1; void blende.offsetWidth; },
-    einblenden: sek => blenden(0, sek),
-    ausblenden: sek => { blenden(1, sek); out.gain.setTargetAtTime(0, audioCtx.currentTime, sek / 3); },
-    blitz: () => blitz.animate([{ opacity: 0.8 }, { opacity: 0 }], { duration: 450, easing: "ease-out" }),
-    titel: neu => {
-      text = neu; textAb = neu ? audioCtx.currentTime : 0;
-      titel.textContent = "";
-    },
-    glitch: sek => { if (SCHALTER.glitch) stoerBis = audioCtx.currentTime + sek; },
-    terminal: neu => { zeile = SCHALTER.terminal ? neu : ""; zeileAb = audioCtx.currentTime; },
-    echo: an => {
-      if (an) echoStift.clearRect(0, 0, echo.width, echo.height);
-      echoAn = an && SCHALTER.echo;
-    },
-    regen: an => { regen.style.opacity = an && SCHALTER.regen ? 0.55 : 0; },
-    balken: an => balkenZeigen(an && SCHALTER.balken),
-    glow: an => { glowAn = an && SCHALTER.glow; },
-    warp: an => { warp.style.display = an && SCHALTER.warp ? "block" : "none"; },
-    partikel: wortlaut => { SCHALTER.partikel ? partikelText(wortlaut) : AKTIONEN.titel(wortlaut); },
-    zoom: (ziel, sek) => {
-      if (!sek) { grundZoom = ziel; fahrt = null; }
-      else fahrt = { von: grundZoom, ziel, ab: audioCtx.currentTime, sek };
-    },
-    drehung: an => { spin = an; },
-    buchstaben: text => { wort(text.toUpperCase()); toggleTextSequence(true); },
-    verdrillung: verdrillen,
-    zittern: an => { tremorActive = an; },
-    klein: an => { kleinTarget = an ? 1 : 0; if (an) textPhase = "idle"; },
-    schnitt: an => { cutTarget = an ? 1 : 0; },
-    kugel: an => { ball.visible = an; ballPhase = 0; },
-    pulse: an => { if (pulsesActive !== an) taste("p"); },
-    herumtollen: an => { if (roamActive !== an) taste("r"); },
-    kamerafahrt: an => { rideTarget = an ? 1 : 0; },
-    karten: an => { if (qOpen !== an) triggerQ(an); },
-    gross: nr => toggleBig(nr), // 0 bis 3
-    tasteImFrame: (key, nr) => {
-      try { // klappt nur, wenn beide Seiten auf derselben Domain liegen
-        const w = cards[nr].querySelector("iframe").contentWindow;
-        const daten = { key, code: "Key" + key.toUpperCase(), keyCode: key.toUpperCase().charCodeAt(0), bubbles: true };
-        w.document.body.dispatchEvent(new w.KeyboardEvent("keydown", daten));
-        w.document.body.dispatchEvent(new w.KeyboardEvent("keyup", daten));
-        benutzt.add(nr);
-      } catch (err) {
-        console.warn("Taste im Fenster nicht möglich:", err);
-      }
-    },
-    ende: () => stoppen()
+  // ===== "Hackathons": Bild und Wort reißen in Streifen, rot-türkiser Schatten =====
+  // [Sekunde, Stärke, Dauer]: Einschlag, dann zwei Nachzucker im Takt
+  const RISSE = [[42.28, 1, 0.9], [44, 0.55, 0.3], [46, 0.75, 0.35]];
+  const STREIFEN = 7;
+  const streifen = Array.from({ length: STREIFEN }, (_, i) => {
+    const d = el("inset:0;z-index:46;align-items:center;justify-content:center;font-size:12vw;" + SCHRIFT);
+    d.style.clipPath = "inset(" + (i / STREIFEN * 100) + "% -20% " + (100 - (i + 1) / STREIFEN * 100) + "% -20%)";
+    // Streifen nur über die Höhe des Wortes verteilen
+    d.style.top = "calc(50% - 9vw)"; d.style.bottom = "calc(50% - 9vw)";
+    return d;
+  });
+  let rissNr = 0;
+  const risseWeg = () => {
+    streifen.forEach(d => { d.style.display = "none"; });
+    gross.style.opacity = 1; gross.style.transform = ""; gross.style.textShadow = "";
   };
+  function rissBild(t) {
+    if (gross.style.display === "none") { risseWeg(); return; }
+    if (t < 42.28) return;
+    let st = 0;
+    RISSE.forEach(([ab, kraft, dauer]) => { if (t >= ab && t < ab + dauer) st = kraft * (1 - 0.6 * (t - ab) / dauer); });
+    if (rissNr < RISSE.length && t >= RISSE[rissNr][0]) { // kurzes Störgeräusch je Riss
+      noise(audioCtx.currentTime, 0.18, 0.3 * RISSE[rissNr][1], "bandpass", 3000, 400);
+      rissNr++;
+    }
+    const versatz = 4 + 28 * st;
+    const schatten = versatz + "px 0 #ff2a6d, " + -versatz + "px 0 #05d9e8, 0 0 30px #000";
+    gross.style.textShadow = schatten;
+    const reisst = SCHALTER.glitch && st > 0;
+    const wackel = SCHALTER.wackeln ? st : 0;
+    const dx = (Math.random() - 0.5) * 40 * wackel, dy = (Math.random() - 0.5) * 24 * wackel;
+    gross.style.transform = wackel ? "translate(" + dx + "px," + dy + "px)" : "";
+    if (wackel) canvas.style.transform = "translate(" + -dx + "px," + -dy + "px)";
+    gross.style.opacity = reisst ? 0 : 1;
+    streifen.forEach(d => {
+      d.style.display = reisst ? "flex" : "none";
+      if (!reisst) return;
+      d.textContent = gross.textContent; d.style.textShadow = schatten;
+      const sprung = Math.random() < 0.6 ? (Math.random() - 0.5) * innerWidth * 0.14 * st : 0;
+      d.style.transform = "translate(" + (dx + sprung) + "px," + dy + "px)";
+    });
+    if (!reisst) return;
+    const fx = canvas.width / innerWidth, fy = canvas.height / innerHeight;
+    for (let i = 0; i < 9; i++) { // Bildstreifen verschieben
+      const y = Math.random() * innerHeight * 0.95, h = 6 + Math.random() * innerHeight * 0.07;
+      const sx = (Math.random() - 0.5) * innerWidth * 0.2 * st;
+      stoerStift.fillStyle = "#000"; stoerStift.fillRect(0, y, innerWidth, h);
+      stoerStift.drawImage(canvas, 0, y * fy, canvas.width, h * fy, sx, y, innerWidth, h);
+      stoerStift.fillStyle = i % 2 ? "rgba(255,42,109,.28)" : "rgba(5,217,232,.28)";
+      stoerStift.fillRect(sx, y, innerWidth, 2 + h * 0.15);
+    }
+  }
 
   function grundzustand() {
     if (qOpen) triggerQ(false);
+    AKTIONEN.fenster(-1);
     AKTIONEN.pulse(false);
     ball.visible = false; cutTarget = 0; rideTarget = 0;
-    wort(WORT);
+    wortSetzen(WORT);
     taste("w");
-    verdrillen(3);
-    zf = grundZoom = 1; fahrt = null; spin = true; rx = R0; ry = 0;
-    canvas.style.filter = "";
+    twistStart = twistValue; twistTarget = 3; twistElapsed = 0;
+    zf = 1; spin = true; rx = R0; ry = 0; fahrt = null;
+    layout();
     if (helpOpen) toggleHelp(false);
   }
+
+  function groessen() {
+    stoer.width = welle.width = innerWidth; stoer.height = welle.height = innerHeight;
+    glow.width = Math.ceil(innerWidth / 4); glow.height = Math.ceil(innerHeight / 4);
+  }
+  // z. B. beim Wechsel ins Vollbild
+  addEventListener("resize", () => {
+    if (!laeuft) return;
+    groessen(); regenStart();
+    warp.width = innerWidth; warp.height = innerHeight;
+    if (modus === "bild") zeigeAltesBild();
+  });
 
   function starten() {
     if (!ensureAudio()) return;
     playNodeSound = playDockSound = () => {}; // im Trailer stumm
     grundzustand();
     soundStart();
-    einschlaege = []; regenStart(); regen.style.opacity = 0; regen.style.display = "block";
-    effekteStart();
-    plan = [...DREHBUCH].sort((a, b) => a[0] - b[0]);
-    index = 0; takt = 0; t0 = audioCtx.currentTime + 0.15; laeuft = true;
-    sperre.style.display = blende.style.display = titel.style.display = blitz.style.display = "block";
-    titel.textContent = "";
+    if (DATEIEN.hack) {
+      cards[3].querySelector("iframe").src = DATEIEN.hack;
+      titelVon4().textContent = "Hack-Interface";
+      benutzt.add(3);
+    }
+    index = 0; takt = 0; rissNr = 0; laeuft = true;
+    jetzt = audioCtx.currentTime; t0 = jetzt + 0.15;
+    knallAb = glowAb = pulsAb = -9; teilchen = []; modus = "";
+    groessen();
+    svg.style.display = "none"; // Knotenpunkte ausblenden
+    [sperre, blende, titel, blitz, stoer, welle].forEach(e => { e.style.display = "block"; });
+    rand.style.display = korn.style.display = SCHALTER.filmlook ? "block" : "none";
+    zusatzStart();
+    worte.forEach(w => { w.textContent = w.dataset.wort; w.style.visibility = "hidden"; }); // Platz freihalten
+    blenden(1);
+    if (SCHALTER.vollbild) {
+      sperre.style.cursor = "none";
+      document.documentElement.requestFullscreen?.()?.catch(() => {});
+    }
     requestAnimationFrame(tick);
   }
 
   function stoppen() {
     laeuft = false;
     out.disconnect();
-    effekteStopp();
-    regen.style.display = "none"; canvas.style.transform = ""; textAb = 0;
+    zusatzStopp();
+    risseWeg();
+    group.visible = true; sternStufe = 0;
+    modus = ""; schriften.clear();
+    wirklogik(-1); rideMix = 0; logikEl.style.transform = ""; // sofort zurück zur Gesamtansicht
+    [sperre, blende, titel, blitz, rand, korn, stoer, welle, staub, glow, gross, nebentext, slogan, schluss].forEach(e => { e.style.display = "none"; });
+    schluss.getAnimations().forEach(a => a.cancel());
+    geister.forEach(m => { m.visible = false; });
+    canvas.style.transform = ""; svg.style.display = "";
+    textPhase = "idle";
     benutzt.forEach(nr => { cards[nr].querySelector("iframe").src = LINKS[nr].url; });
     benutzt.clear();
-    sperre.style.display = blende.style.display = titel.style.display = blitz.style.display = "none";
+    titelVon4().textContent = LINKS[3].title;
     grundzustand();
     [playNodeSound, playDockSound] = toene;
   }
 
   function tick() {
     if (!laeuft) return;
-    const jetzt = audioCtx.currentTime, t = jetzt - t0; // Bild folgt der Audio-Uhr
+    jetzt = audioCtx.currentTime;
+    const t = jetzt - t0; // Bild folgt der Audio-Uhr
     while (takt < 45 && takt * 2 < t + 0.3) { spieleTakt(takt, t0 + takt * 2); takt++; }
-    while (laeuft && index < plan.length && plan[index][0] <= t) {
-      const [, name, wert, dauer] = plan[index++];
+    while (laeuft && index < DREHBUCH.length && DREHBUCH[index][0] <= t) {
+      const [, name, wert] = DREHBUCH[index++];
       try { // ein Fehler in einer Aktion hält den Trailer nicht an
-        AKTIONEN[name](wert, dauer);
+        AKTIONEN[name](wert);
       } catch (err) {
         console.warn("Aktion übersprungen:", name, err);
       }
     }
     if (!laeuft) return;
     if (fahrt) {
-      const q = Math.min(1, Math.max(0, (jetzt - fahrt.ab) / fahrt.sek));
-      grundZoom = fahrt.von + (fahrt.ziel - fahrt.von) * q * q * (3 - 2 * q);
+      const q = sanft((jetzt - fahrt.ab) / fahrt.sek);
+      rx = fahrt.rx + (fahrt.zielX - fahrt.rx) * q;
+      ry = fahrt.ry * (1 - q);
       if (q === 1) fahrt = null;
     }
-    // Bild pumpt mit jeder Kick
-    while (schlaege.length > 1 && schlaege[1] <= jetzt) schlaege.shift();
-    const puls = schlaege[0] <= jetzt ? Math.exp(-(jetzt - schlaege[0]) * 10) : 0;
-    zf = grundZoom * (1 - 0.07 * puls);
-    canvas.style.filter = "brightness(" + (1 + 0.6 * puls) + ")";
-    regenBild(jetzt); titelBild(jetzt); einschlagBild(jetzt);
-    glowBild(); warpBild(); partikelBild();
-    glitchBild(jetzt); welleBild(jetzt); terminalBild(jetzt); echoBild();
-    raumBild(jetzt); kinoBild(puls);
+    if (textPhase === "holding" && t >= 68 && t < 76) textPhaseTime = 0; // Zeichen stehen lassen
+    const p = jetzt - pulsAb;
+    zf = 1 - (p >= 0 ? 0.07 * Math.exp(-p * 7) : 0); // kurzer Band-Puls
+    korn.style.transform = "translate(" + Math.random() * 90 + "px," + Math.random() * 90 + "px)";
+    partikelBild(); schriftBild(); effektBild(); zusatzBild(t); rissBild(t);
+    // nur die dritte Wirklogik wächst, bis 0:33
+    logikEl.style.transform = "translate(-50%,-50%) scale(" + (1 + 0.35 * (t < 34 ? sanft((t - 30) / 3) : 0)) + ")";
     requestAnimationFrame(tick);
   }
 
