@@ -33,7 +33,7 @@ const SCHALTER = {
   // ===== EXTERNE DATEIEN UND TEXTE (hier eintragen, sobald sie da sind) =====
   const DATEIEN = {
     altesBild: "alt.png",        // Szene 1 und 2; fehlt sie, erscheint ein Platzhalter
-    logo: "logo.svg",              // Szene 13; fehlt sie, steht dort "Transformationsweg"
+    logo: "logo_w.svg",              // Szene 13; fehlt sie, steht dort "Transformationsweg"
     hack: ""                       // Adresse des Hack-Interface; leer = Fenster 4 wie bisher
   };
   const TEXTE = { "3": "[Text zur 3]", "X": "[Text zum X]", "7": "[Text zur 7]" };
