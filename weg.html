@@ -91,9 +91,9 @@ var tagCfg=[
 ];
 var picks=[],tags=[],chain=[],ray=new T.Raycaster(),ndc=new T.Vector2(),down=null;
 tagCfg.forEach(function(c,ti){
-  var rr=c.f*2.9*R(c.t,1.25);
+  var rr=Math.max(c.f*2.47,0.5);
   var m=new T.Mesh(new T.BoxGeometry(0.46,0.46,0.46),blueMat);
-  m.position.set(rr*Math.cos(c.a),-6.6*c.t,rr*Math.sin(c.a));
+  m.position.set(rr*Math.cos(c.a),-5.8,rr*Math.sin(c.a));
   model.add(m);picks.push(m);chain.push(m.position.clone());
   var end=m.position.clone().add(new T.Vector3(-c.off[1],c.off[0],c.off[2]));
   var ln=new T.Line(new T.BufferGeometry().setFromPoints([m.position.clone(),end]),lineMat);
@@ -132,14 +132,38 @@ function mkTag(m, end, date, head) {
 
 grays.map(function(g){var d=Math.min.apply(null,picks.map(function(p){return g.position.distanceTo(p.position);}));return {g:g,d:d};})
   .sort(function(a,b){return a.d-b.d;}).slice(0,3)
-  .sort(function(a,b){return b.g.position.y-a.g.position.y;})
+  .sort(function(a,b){return a.g.position.y-b.g.position.y;})
   .forEach(function(o,i){
     var g=o.g;g.material=blueMat;g.remove(g.children[0]);picks.push(g);
+    var hp=[[-5.1,1.5,2.1],[-4.4,1.2,4.2],[-3.7,0.9,1.05]][i];
+    g.position.set(hp[1]*Math.cos(hp[2]),hp[0],hp[1]*Math.sin(hp[2]));
     var rl=Math.hypot(g.position.x,g.position.z)||1;
     var end=g.position.clone().add(new T.Vector3(g.position.x/rl*2.2,-2.8,g.position.z/rl*2.2));
     var cfg=hackTermine[i]||{date:'Datum offen',head:'Hack '+(i+1)};
     mkTag(g,end,cfg.date,cfg.head);
   });
+
+/* graue Würfel: alle näher am Mittelpunkt als die blauen */
+grays.filter(function(g){return picks.indexOf(g)<0;}).forEach(function(g){
+  var top=g.position.y>0,H=top?7.9:6.6,Ro=top?3.5:2.9,pw=top?1.3:1.25;
+  var t0=Math.abs(g.position.y)/H,h=2.2+Math.min(Math.max((t0-0.765)/0.165,0),1)*0.9;
+  var r0=Math.hypot(g.position.x,g.position.z)||1,r1=Math.max(r0*R(h/H,pw)/R(t0,pw),0.5);
+  g.position.set(g.position.x/r0*r1,(top?1:-1)*h,g.position.z/r0*r1);
+  g.scale.setScalar(0.8);
+});
+/* Anflug-Effekt: blaue Würfel starten grau und werden beim Näherkommen blau */
+picks.forEach(function(p){p.material=blueMat.clone();});
+var fx=false,state=picks.map(function(){return {seen:false,mix:1,x:null,y:null};});
+function stopFx(){fx=false;}
+var wp=new T.Vector3();
+function updateFx(dt){
+  picks.forEach(function(p,i){
+    var s=state[i];
+    if(fx&&!s.seen&&anim&&anim.i>=1){p.getWorldPosition(wp);if(camera.position.z-wp.z<18)s.seen=true;}
+    s.mix+=((!fx||s.seen?1:0)-s.mix)*Math.min(1,dt*5);
+    p.material.color.copy(cubeMat.color).lerp(blueMat.color,s.mix);
+  });
+}
 
 function hit(e){
   var r=canvas.getBoundingClientRect();
@@ -151,13 +175,28 @@ function hit(e){
 function updateTags(){
   model.updateMatrixWorld();
   var r=canvas.getBoundingClientRect();
-  tags.forEach(function(t){
-    if(!t.on){t.el.style.display='none';return;}
-    var v=t.end.clone();model.localToWorld(v);v.project(camera);
-    if(v.z>1){t.el.style.display='none';return;}
+  var placed=[];
+  tags.forEach(function(t,i){
+    var st=state[i],auto=fx&&st.seen;
+    if(!t.on&&!auto){t.el.style.display='none';return;}
+    var v=(auto?picks[i].position:t.end).clone();model.localToWorld(v);v.project(camera);
+    t.el.classList.toggle('left',!auto);
+    if(v.z>1&&!(auto&&st.x!==null)){t.el.style.display='none';return;}
     t.el.style.display='block';
-    t.el.style.left=(r.left+(v.x+1)/2*r.width)+'px';
-    t.el.style.top=(r.top+(1-v.y)/2*r.height)+'px';
+    var x=r.left+(v.x+1)/2*r.width,y=r.top+(1-v.y)/2*r.height-(auto?16:0);
+    if(auto){
+      t.el.style.width='max-content';
+      if(v.z>1){x=st.x;y=st.y;}else{st.x=x;st.y=y;}
+      var w=t.el.offsetWidth,h=t.el.offsetHeight;
+      x=Math.min(Math.max(x,w/2+8),r.width-w/2-8);
+      y=Math.min(Math.max(y,h+8),r.height-8);
+      /* Überlappungen vermeiden: freien Platz darunter, sonst darüber suchen */
+      var free=function(yy){return !placed.some(function(q){return Math.abs(q.x-x)<(q.w+w)/2+6&&yy>q.y-q.h-6&&yy-h<q.y+6;});};
+      for(var k=0,yy=y;k<40&&!free(yy);k++){yy=y+(k%2?-1:1)*Math.ceil((k+1)/2)*(h/2+4);}
+      y=yy;placed.push({x:x,y:y,w:w,h:h});
+    }
+    t.el.style.left=x+'px';
+    t.el.style.top=y+'px';
   });
 }
 canvas.addEventListener('pointerdown',function(e){down=Object.keys(ptrs).length>0?null:{x:e.clientX,y:e.clientY};});
@@ -178,7 +217,14 @@ model.position.y=-0.65;
 rig.rotation.z=-Math.PI/2; /* Standard: um 90 Grad gedreht, liegt längs, Basis links, Entfaltung rechts */
 
 var theta=0.45,phi=1.25,dist=26;
+/* camZ!==null: freie Flugkamera auf der Kegelachse, yaw dreht die Blickrichtung */
+var camZ=null,yaw=0;
 function place(){
+  if(camZ!==null){
+    camera.position.set(0,0,camZ);
+    camera.lookAt(-Math.sin(yaw),0,camZ-Math.cos(yaw));
+    return;
+  }
   camera.position.set(dist*Math.sin(phi)*Math.sin(theta),dist*Math.cos(phi),dist*Math.sin(phi)*Math.cos(theta));
   camera.lookAt(0,0,0);
 }
@@ -215,13 +261,22 @@ canvas.addEventListener('wheel',function(e){
 
 /* Bewegung: Drehung um die Längsachse und Drehteller um sich selbst. R schaltet alles an/aus (auch bei offener Beschriftung).
    S richtet den Cone so aus, dass die blaue Seite zur Kamera zeigt, und fährt geradeaus in den Cone zum Mittelpunkt; nochmal S = zurück.
-   D stoppt die Rotation, nimmt erst die Anfangsposition wie bei S ein, zoomt auf den Mittelpunkt, verharrt kurz, fährt durch den
-   gegenüberliegenden Kegel zur exakten Gegenseite von S, kehrt zur Gesamtansicht zurück und startet dann wieder die Rotation. */
+   D stoppt die Rotation, nimmt die Anfangsposition wie bei S ein, zoomt auf den Mittelpunkt, verharrt kurz, fliegt geradeaus
+   durch den zweiten Kegel, dreht sich zu den Kegeln um, kehrt zur Gesamtansicht zurück und startet dann wieder die Rotation. */
 var force=null,anim=null,focused=false,home={theta:0.45,phi:1.25,dist:26},lastT=performance.now();
 function isMoving(){return force!==null?force:!tags.some(function(t){return t.on;});}
 function ang(a,b){var d=(b-a)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return d;}
 function flyTo(segs,onDone){anim={segs:segs,i:0,onDone:onDone||null};}
+/* zurück zur Orbit-Kamera, ohne die Position zu ändern (auch beim Abbrechen des Flugs) */
+function endFly(){
+  stopFx();
+  if(camZ===null)return;
+  theta=camZ<0?Math.PI:0;phi=Math.PI/2;
+  dist=Math.min(Math.max(Math.abs(camZ),2),70);
+  camZ=null;yaw=0;
+}
 function toggleFocus(){
+  endFly();
   if(focused){
     focused=false;force=null;
     flyTo([{to:{dist:home.dist},dur:1.8},{to:{theta:home.theta,phi:home.phi,ry:0},dur:2.2}]);
@@ -231,41 +286,53 @@ function toggleFocus(){
   }
 }
 function runPassThrough(){
+  endFly();
   focused=false;
   force=false;
+  fx=true;
+  state.forEach(function(st){st.seen=false;st.x=null;});
+  tags.forEach(function(t){t.on=false;t.ln.visible=false;});
   flyTo([
-    {to:{theta:0,phi:Math.PI/2,ry:Math.PI/2,my:Math.PI},dur:2.4},
-    {to:{dist:3},dur:2.2},
-    {to:{dist:0.8},dur:1.6},
-    {to:{},dur:1.5},
-    {to:{theta:Math.PI,phi:Math.PI/2,ry:Math.PI/2,my:Math.PI,dist:home.dist},dur:2.8},
-    {to:{dist:home.dist},dur:1.5},
-    {to:{theta:home.theta,phi:home.phi,ry:0},dur:2.2}
+    {to:{theta:0,phi:Math.PI/2,dist:home.dist,ry:Math.PI/2,my:Math.PI},dur:2.4},
+    {to:{z:-6},dur:6.5,accel:true}, /* ein Flug durch beide Kegel: langsam los, dann immer schneller */
+    {to:{z:-24,yaw:Math.PI},dur:0.9,off:true} /* knapp hinter dem Kegel sofort umdrehen und auf die Kegel schauen */
   ],function(){
-    force=true;
+    endFly();
+    flyTo([
+      {to:{},dur:0.2},
+      {to:{theta:home.theta,phi:home.phi,dist:home.dist,ry:0},dur:2.2}
+    ],function(){
+      force=true;
+    });
   });
 }
 window.addEventListener('keydown',function(e){
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   var k=e.key.toLowerCase();
-  if(k==='r'){var m=isMoving();force=!m;if(!m){focused=false;anim=null;}}
+  if(k==='r'){endFly();var m=isMoving();force=!m;if(!m){focused=false;anim=null;}}
   else if(k==='s'){toggleFocus();}
   else if(k==='d'){runPassThrough();}
 });
-canvas.addEventListener('pointerdown',function(){anim=null;});
-canvas.addEventListener('wheel',function(){anim=null;},{passive:true});
+canvas.addEventListener('pointerdown',function(){anim=null;endFly();});
+canvas.addEventListener('wheel',function(){anim=null;endFly();},{passive:true});
 (function loop(){
   var now=performance.now(),dt=Math.min((now-lastT)/1000,0.1);lastT=now;
   if(anim){
     var sg=anim.segs[anim.i];
-    if(!sg.from)sg.from={theta:theta,phi:phi,dist:dist,ry:rig.rotation.y,my:model.rotation.y};
+    if(!sg.from){
+      if(sg.off)stopFx();
+      if(sg.to.z!==undefined&&camZ===null)camZ=dist;
+      sg.from={theta:theta,phi:phi,dist:dist,ry:rig.rotation.y,my:model.rotation.y,z:camZ,yaw:yaw};
+    }
     sg.t=(sg.t||0)+dt/sg.dur;
-    var k=Math.min(1,sg.t),e=k*k*(3-2*k),f=sg.from,o=sg.to;
+    var k=Math.min(1,sg.t),e=sg.accel?0.25*k+0.75*k*k*k:k*k*(3-2*k),f=sg.from,o=sg.to;
     if(o.theta!==undefined)theta=f.theta+ang(f.theta,o.theta)*e;
     if(o.phi!==undefined)phi=f.phi+(o.phi-f.phi)*e;
     if(o.dist!==undefined)dist=f.dist*Math.pow(o.dist/f.dist,e);
     if(o.ry!==undefined)rig.rotation.y=f.ry+ang(f.ry,o.ry)*e;
     if(o.my!==undefined)model.rotation.y=f.my+ang(f.my,o.my)*e;
+    if(o.z!==undefined)camZ=f.z+(o.z-f.z)*e;
+    if(o.yaw!==undefined)yaw=f.yaw+(o.yaw-f.yaw)*e;
     if(k>=1){
       anim.i++;
       if(anim.i>=anim.segs.length){
@@ -278,12 +345,9 @@ canvas.addEventListener('wheel',function(){anim=null;},{passive:true});
     model.rotation.y+=dt*0.3;
     rig.rotation.y+=dt*0.14;
   }
-  place();renderer.render(scene,camera);updateTags();requestAnimationFrame(loop);
+  place();apex.visible=camera.position.length()>1.5;updateFx(dt);renderer.render(scene,camera);updateTags();requestAnimationFrame(loop);
 })();
 })();
 </script>
 </body>
 </html>
-```[cite: 1]
-
-Passt der Ablauf so genau zu Ihrer Vorstellung, oder soll die Rückkehr zur Gesamtansicht (`home`) noch etwas schneller/direkter sein?
