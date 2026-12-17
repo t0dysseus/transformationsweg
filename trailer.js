@@ -829,8 +829,7 @@ const SCHALTER = {
       rissNr++;
     }
     const versatz = 4 + 28 * st;
-    const schatten = versatz + "px 0 #ff2a6d, " + -versatz + "px 0 #05d9e8, 0 0 30px #000";
-    gross.style.textShadow = schatten;
+    const schatten = versatz + "px 0 #2C9BD2, " + -versatz + "px 0 #96C21B, 0 0 30px #000";    gross.style.textShadow = schatten;
     const reisst = SCHALTER.glitch && st > 0;
     const wackel = SCHALTER.wackeln ? st : 0;
     const dx = (Math.random() - 0.5) * 40 * wackel, dy = (Math.random() - 0.5) * 24 * wackel;
@@ -851,8 +850,7 @@ const SCHALTER = {
       const sx = (Math.random() - 0.5) * innerWidth * 0.2 * st;
       stoerStift.fillStyle = "#000"; stoerStift.fillRect(0, y, innerWidth, h);
       stoerStift.drawImage(canvas, 0, y * fy, canvas.width, h * fy, sx, y, innerWidth, h);
-      stoerStift.fillStyle = i % 2 ? "rgba(255,42,109,.28)" : "rgba(5,217,232,.28)";
-      stoerStift.fillRect(sx, y, innerWidth, 2 + h * 0.15);
+      stoerStift.fillStyle = i % 2 ? "rgba(44,155,210,.28)" : "rgba(150,194,27,.28)";      stoerStift.fillRect(sx, y, innerWidth, 2 + h * 0.15);
     }
   }
 
