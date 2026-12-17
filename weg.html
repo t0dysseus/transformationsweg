@@ -19,12 +19,13 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:
 .tag .h{display:block;font:600 16px/1.3 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 .tag.below{transform:translate(-50%,0)}
 .tag.left{transform:translate(-100%,-50%)}
+.tag{width:max-content;max-width:min(90vw,20em);overflow-wrap:anywhere} /* NEU 11: langes Wort passt ins Feld */
 /* === NEU 3 (Optik): Lese-Labels mit blauer Kante, blenden weich ein === */
 .tag.lese{font-size:16px;border-left:5px solid #2C9BD2;text-align:left;animation:rein .5s ease-out}
 .tag.lese .h{font-size:19px}
 @keyframes rein{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
 /* === NEU 5: großes Aufpoppen beim Halt === */
-.tag.pop{font-size:22px;padding:16px 22px;max-width:16em;animation:pop .45s cubic-bezier(.2,1.8,.4,1)}
+.tag.pop{font-size:22px;padding:16px 22px;width:max-content;max-width:90vw;box-sizing:border-box;animation:pop .45s cubic-bezier(.2,1.8,.4,1)}
 .tag.pop .d{font-size:18px}.tag.pop .h{font-size:30px}
 #gal{background:#96C21B}#gal .h{font-size:30px}
 @keyframes pop{from{scale:.2;opacity:0}to{scale:1;opacity:1}}
@@ -171,6 +172,9 @@ grays.filter(function(g){return picks.indexOf(g)<0;}).forEach(function(g){
 grays.filter(function(g){return picks.indexOf(g)<0&&g.position.y<0;}).forEach(function(g,i){
   if(i>0){model.remove(g);return;}
   g.position.set(0,-2.5,-0.2);g.scale.setScalar(0.8);
+  /* NEU 10: dieser Stein ist jetzt blau, ohne Datum */
+  g.material=blueMat;g.remove(g.children[0]);picks.push(g);
+  mkTag(g,g.position.clone().add(new T.Vector3(1.2,-0.8,0)),'','Mitarbeitervollversammlung');
 });
 /* NEU 9: graue Steine hinter dem Gallery Walk über die ganze Kegellänge verteilt */
 grays.filter(function(g){return picks.indexOf(g)<0&&g.position.y>0;}).forEach(function(g,i,alle){
@@ -198,7 +202,7 @@ function updateFx(dt){
     /* NEU 6: während D erst grau, beim Halt blau; sonst Standardfarbe wie bisher */
     var ziel=!liste?blueMat.color:(s.seen?new T.Color(BLAU):cubeMat.color);
     p.material.color.lerp(ziel,Math.min(1,dt*8));
-    if(i===0){p.getWorldPosition(wp);p.visible=!(liste&&camera.position.z-wp.z<1);} /* NEU 9: kein Flackern beim Durchflug */
+    if(i===0||i===4){p.getWorldPosition(wp);p.visible=!(liste&&camera.position.z-wp.z<1);} /* NEU 9: kein Flackern beim Durchflug */
   });
   /* NEU 6: Mittelpunkt während D erst grau, beim Gallery Walk grün und größer */
   if(!apexMat)apexMat=new T.MeshBasicMaterial();
@@ -340,10 +344,10 @@ function runPassThrough(){
   tags.forEach(function(t){t.on=false;t.ln.visible=false;});
   /* === NEU 7: Sprung nach vorne zu jedem Stein. SPRUNG = Dauer, HALT = Stehzeit je Stein, ABSTAND = Kamera vor dem Stein === */
   var SPRUNG=0.4,ABSTAND=4.5;
-  var HALT=[1.3,1.2,1.2,1.2,1.2]; /* Radar, Hack 1-3, Gallery Walk */
+  var HALT=[1,0.95,0.95,0.95,0.95,1.2]; /* Radar, Hack 1-3, Vollversammlung, Gallery Walk */
   var weg=[{to:{theta:0,phi:Math.PI/2,dist:home.dist,ry:Math.PI/2,my:Math.PI},dur:1}];
-  [0,1,2,3,'gal'].forEach(function(st,n){
-    var z=(st==='gal'?0:-picks[st].position.y)+0.65+(st==='gal'?3.5:ABSTAND);
+  [0,1,2,3,4,'gal'].forEach(function(st,n){
+    var z=(st==='gal'?0:-picks[st].position.y)+0.65+(st==='gal'?1.8:ABSTAND) /* NEU 10: beim Gallery Walk liegt der Stein hinter der Kamera */;
     weg.push({to:{z:z},dur:SPRUNG,stop:st});
     weg.push({to:{},dur:HALT[n],stop:st});
   });
