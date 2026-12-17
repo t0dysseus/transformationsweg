@@ -398,6 +398,13 @@ const SCHALTER = {
     blenden(1, 0.8);
     staubGroesse();
     staub.style.display = "block"; staub.style.opacity = 1; modus = "logo"; modusAb = jetzt;
+    // Lage des Logos auf dem Bildschirm und leere Zeichenflächen für die Linien
+    const f = Math.min(innerWidth * 0.7 / LOGO.w, innerHeight * 0.58 / LOGO.h);
+    lage0 = { f, x: (innerWidth - LOGO.w * f) / 2, y: innerHeight * 0.38 - LOGO.h * f / 2 };
+    const d = Math.min(2, devicePixelRatio || 1);
+    linienBild.width = innerWidth * d; linienBild.height = innerHeight * d;
+    schein.width = innerWidth / 4; schein.height = innerHeight / 4;
+    gezeichnet = 0;
     if (!SCHALTER.partikel) { teilchen = []; modusAb = jetzt - 2.8; }
   }
 
@@ -454,6 +461,8 @@ const SCHALTER = {
     stift.setTransform(1, 0, 0, 1, 0, 0); stift.clearRect(0, 0, staub.width, staub.height);
     const d = staub.width / innerWidth; stift.setTransform(d, 0, 0, d, 0, 0); // scharf auf Retina
     if (modus === "bild") { stift.drawImage(rechteck.c, 0, 0); return; }
+    // im Logo weichen die Punkte den Linien und der weißen Schrift
+    stift.globalAlpha = modus === "logo" && logoSvg ? 1 - sanft((s - 2.4) / 0.8) : 1;
     teilchen.forEach(p => {
       let x = p.x, y = p.y, farbe = p.farbe, q = 0;
       if (modus === "zerfall") { // davontreiben, leicht wirbelnd
@@ -471,6 +480,8 @@ const SCHALTER = {
       const gr = p.groesse + (p.endGroesse - p.groesse || 0) * q;
       stift.fillRect(x, y, gr, gr);
     });
+    stift.globalAlpha = 1;
+    if (modus === "logo") logoBildZeichnen(s);
   }
 
   // ===== Glow, Einschlag, Glitch, Schockwelle =====
