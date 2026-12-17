@@ -36,7 +36,7 @@ const SCHALTER = {
     logo: "logo_w.svg",              // Szene 13; fehlt sie, steht dort "Transformationsweg"
     hack: ""                       // Adresse des Hack-Interface; leer = Fenster 4 wie bisher
   };
-  const TEXTE = { "3": "[3 Hackathons]", "27": "[27 Teilnehmer]", "7": "[7 Konzepte]" };
+  const TEXTE = { "3": "3 Hackathons", "27": "27 Teilnehmer", "7": "7 Konzepte" };
 
   // ===== DREHBUCH: [Sekunde, Aktion, Wert] =====
   const DREHBUCH = [
@@ -204,7 +204,7 @@ const SCHALTER = {
     if (s === 24) { // Riser und kurze Stille vor "Hackathons"
       noise(t, 2, 0.4, "bandpass", 100, 6000);
       out.gain.setTargetAtTime(0, t + 1.7, 0.02);
-      out.gain.setValueAtTime(0.85, t + 1.99);
+      out.gain.setValueAtTime(1, t + 1.99);
     }
     if (n % 2 === 0 && s < 86) [-8, 8].forEach(d => ton(t, 28, 4.4, 0.13, "sawtooth", 220, duck, d));
     if (s < 8 && n % 2 === 0) { kick(t, 0.5); kick(t + 0.33, 0.3); } // Herzschlag
@@ -228,7 +228,7 @@ const SCHALTER = {
   function soundStart() {
     const comp = audioCtx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 8;
-    out = audioCtx.createGain(); out.gain.value = 0.85;
+    out = audioCtx.createGain(); out.gain.value = 1;
     duck = audioCtx.createGain(); duck.connect(out);
     out.connect(comp); comp.connect(audioCtx.destination);
     // Verzerrer: Obertöne machen den Bass auch auf Laptops spürbar
