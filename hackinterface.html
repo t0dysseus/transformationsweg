@@ -464,6 +464,19 @@ function rollenMischen(){
   fuelleFelder();save();msg('Aufgaben neu verteilt.');
 }
 
+/* ---- Taste F: zum Rollenfeld scrollen und das Team eintragen ------------ */
+const TEAM=['Franzi','Michi','Dirk','Gloria'];
+addEventListener('keydown',e=>{
+  if(e.key.toLowerCase()!=='f'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||dlg.open)return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&document.activeElement.type!=='checkbox')return;
+  const feld=$('#panel .roles');if(!feld)return;
+  e.preventDefault();
+  S.phase=+feld.closest('section').dataset.ph.split(',')[0];showPhase();
+  ROLLEN_LISTE.forEach(([f],i)=>{cur()[f]=TEAM[i]||''});
+  fuelleFelder();save();ROLLEN_LISTE.forEach(([f])=>emit('feld',{feld:f}));
+  feld.closest('.q').scrollIntoView({behavior:'smooth',block:'center'});
+});
+
 // Möbiusband als Zeitverlauf: Netz aus dem Logo, vom Dreieck-Spitz im Uhrzeigersinn
 const NS='http://www.w3.org/2000/svg',MK=[[1907, 367], [3016, 1580], [2570, 2826], [1243, 2858], [817, 1591]];
 let decSec=300,decInt=null;
