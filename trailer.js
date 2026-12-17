@@ -938,6 +938,7 @@ const SCHALTER = {
     zusatzStopp();
     risseWeg();
     group.visible = true; sternStufe = 0;
+    drehY = 0; // NEU
     modus = ""; schriften.clear();
     wirklogik(-1); rideMix = 0; logikEl.style.transform = ""; // sofort zurück zur Gesamtansicht
     [sperre, blende, titel, kopf, blitz, rand, korn, stoer, welle, staub, glow, gross, nebentext, slogan, schluss].forEach(e => { e.style.display = "none"; });
@@ -951,6 +952,27 @@ const SCHALTER = {
     titelVon4().textContent = LINKS[3].title;
     grundzustand();
     [playNodeSound, playDockSound] = toene;
+  }
+
+  // === NEU: Zahlen drehen sich leicht um ihre senkrechte (Nord-Süd-)Achse ===
+  const DREH = { zahlen: [68, 70.5, 73], bis: 76, wechsel: 0.45, grad: 40, richtung: -1, zurueck: 1.5 }; // richtung: -1 = von oben gesehen im Uhrzeigersinn, 1 = andersrum
+  let drehY = 0, drehBereit = false;
+  function bandDrehen(t) {
+    if (!drehBereit) { // index.html setzt die Drehung jedes Bild neu, deshalb hier einklinken
+      const setzen = group.rotation.set.bind(group.rotation);
+      group.rotation.set = (x, y, z) => setzen(x, y + drehY, z);
+      drehBereit = true;
+    }
+    // jede Zahl dreht einzeln von 0 auf DREH.grad; beim Wechsel schnell zurück auf 0
+    let anteil = 0;
+    const nr = DREH.zahlen.findLastIndex(start => t >= start);
+    if (t >= DREH.bis) anteil = 1 - sanft((t - DREH.bis) / DREH.zurueck);
+    else if (nr >= 0) {
+      const u = t - DREH.zahlen[nr], dauer = (DREH.zahlen[nr + 1] ?? DREH.bis) - DREH.zahlen[nr];
+      const zur = nr ? DREH.wechsel : 0;
+      anteil = u < zur ? 1 - sanft(u / zur) : sanft((u - zur) / (dauer - zur));
+    }
+    drehY = DREH.richtung * DREH.grad * Math.PI / 180 * anteil;
   }
 
   function tick() {
@@ -967,6 +989,7 @@ const SCHALTER = {
       }
     }
     if (!laeuft) return;
+    bandDrehen(t); // NEU
     if (fahrt) {
       const q = sanft((jetzt - fahrt.ab) / fahrt.sek);
       rx = fahrt.rx + (fahrt.zielX - fahrt.rx) * q;
