@@ -374,9 +374,15 @@ const SCHALTER = {
     wege.forEach(w => { w.kontur = w.breite > duenn * 1.02; });
     wege.sort((a, b) => a.lauf - b.lauf);
     const schrift = [...doc.querySelectorAll("text")].map(t => {
-      const m = /matrix\(([^)]+)\)/.exec(t.parentNode.getAttribute("transform") || "");
-      const [s, , , , dx, dy] = m ? m[1].split(",").map(Number) : [1, 0, 0, 1, 0, 0];
-      return { text: t.textContent, x: parseFloat(t.getAttribute("x")) * s + dx, y: parseFloat(t.getAttribute("y")) * s + dy, px: 288 * s };
+      // alle umgebenden Gruppen verrechnen, von innen nach außen
+      let gx = parseFloat(t.getAttribute("x")), gy = parseFloat(t.getAttribute("y")), g = 1;
+      for (let k = t.parentNode; k && k.getAttribute; k = k.parentNode) {
+        const m = /matrix\(([^)]+)\)/.exec(k.getAttribute("transform") || "");
+        if (!m) continue;
+        const [s, , , , dx, dy] = m[1].split(",").map(Number);
+        gx = gx * s + dx; gy = gy * s + dy; g *= s;
+      }
+      return { text: t.textContent, x: gx, y: gy, px: 288 * g };
     });
     logoSvg = { wege, schrift };
   }).catch(() => {}); // lokal per Doppelklick: unten als Bild
