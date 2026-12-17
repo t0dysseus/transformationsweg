@@ -471,12 +471,6 @@ const SCHALTER = {
       const gr = p.groesse + (p.endGroesse - p.groesse || 0) * q;
       stift.fillRect(x, y, gr, gr);
     });
-// Logo steht: vorbereitete Vorlage scharf über die Partikel legen
-if (modus === "logo" && s > 2.8) {
-  stift.globalAlpha = sanft((s - 2.8) / 0.6);
-  stift.drawImage(rechteck.c, 0, 0);
-  stift.globalAlpha = 1;
-}
   }
 
   // ===== Glow, Einschlag, Glitch, Schockwelle =====
