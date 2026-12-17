@@ -254,8 +254,7 @@ function demoStart(){
     const t=(now-demo.t0)/dauer,n=Math.floor(t);
     if(n>=teile.length){demoStop();return}
     const [i,weit]=teile[Math.max(n,0)],inp=i<3?$$sl()[i]:$('#lw'),basis=i<3?demo.alt[['x','y','s'][i]]:demo.lw;
-    inp.value=+basis+Math.sin((t-n)*2*Math.PI)*weit;
-    inp.oninput({target:inp});
+    inp.value = i===2 ? +basis - Math.sin((t-n)*Math.PI)*weit : +basis + Math.sin((t-n)*2*Math.PI)*weit;    inp.oninput({target:inp});
     demo.raf=requestAnimationFrame(lauf);
   };
   demo.raf=requestAnimationFrame(lauf);
