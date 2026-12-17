@@ -21,14 +21,14 @@ const SCHALTER = {
 (() => {
   // ===== WANN LÄUFT WAS: [von, bis] in Sekunden =====
   const ZEITEN = {
-    regen:  [[42, 47]],
-    balken: [[0, 34], [68, 90]],
-    echo:   [[14, 21]]
+    regen:  [[26, 31]],
+    balken: [[0, 26], [68, 90]],
+    echo:   [[11, 14.5]]
   };
   // ===== STEIGERUNG =====
   // Lichtstreif: [Sekunde, Stärke von 0 bis 1]
-  const LICHT = [[30, 0.45], [42.28, 0.65], [68, 0.55], [70.5, 0.7], [73, 0.85], [83, 1], [83.5, 0.6], [85.5, 0.75], [87.5, 1]];
-  const ZEILEN = [[2, "> verbindung wird aufgebaut ..."], [7.5, ""], [42.5, "> hack_format.start()"], [46.6, ""]];
+  const LICHT = [[18, 0.45], [26.28, 0.65], [68, 0.55], [70.5, 0.7], [73, 0.85], [83, 1], [83.5, 0.6], [85.5, 0.75], [87.5, 1]];
+  const ZEILEN = [[2, "> verbindung wird aufgebaut ..."], [7.5, ""], [26.5, "> hack_format.start()"], [29, ""]];
 
   // ===== EXTERNE DATEIEN UND TEXTE (hier eintragen, sobald sie da sind) =====
   const DATEIEN = {
@@ -48,26 +48,27 @@ const SCHALTER = {
     [83, "finale"],
     [85.5, "knall", 0.5], [87.5, "knall", 0.8],
     [0,    "altesBild"],
-    [4,    "zerfall"],
-    [8,    "bandBauen"],
-    [13.8, "einrasten"],
-    [14.3, "blitz"], [14.3, "titel", "Kein Innen. Kein Außen."], [14.3, "drehen", true],
-    [15,   "pulse", true],
-    [21,   "titel", ""], [21, "pulse", false], [21, "drehen", false],
+    [2.5,  "zerfall"],
+    [5,    "bandBauen"],
+    [10.8, "einrasten"],
+    [11.2, "blitz"], [11.2, "titel", "Kein Innen. Kein Außen."], [11.2, "drehen", true],
+    [11.6, "pulse", true],
+    [14.5, "titel", ""], [14.5, "pulse", false], [14.5, "drehen", false],
     // Fahrt auf dem Band: Start 2 s bevor der Name stehen soll
-    [21,   "fahrt", 0], [24.5, "fahrt", 1], [28, "fahrt", 2],
-    [23,   "ankunft", 0], [26.5, "ankunft", 1], [30, "ankunft", 2],
-    [34,   "fahrtEnde"], [34, "fenster", 0],
-    [36,   "tasteImFrame", ["d", 0]],
-    [41.6, "fenster", -1], [41.6, "aufrichten"],
-    [42,   "einschlag", "Hackathons"],
-    [46.6, "wortWeg"],
-    [47,   "blitz"], [47, "fenster", 1],
-    [49,   "tasteImFrame", ["d", 1]],
-    [54,   "blitz"], [54, "fenster", 2],
-    [56,   "tasteImFrame", ["g", 2]],
+    [14.5, "fahrt", 0], [17.5, "fahrt", 1], [20.5, "fahrt", 2],
+    [16.5, "ankunft", 0], [19.5, "ankunft", 1], [22.5, "ankunft", 2],
+    [26,   "fahrtEnde"], [26, "aufrichten"],
+    [26,   "einschlag", "Hackathons"],
+    [29,   "wortWeg"],
+    // Fenster: Weg (14 s), Möbiusband (9 s), Plakat (9 s), Hack-Interface (7 s)
+    [29,   "blitz"], [29, "fenster", 0],
+    [30,   "tasteImFrame", ["d", 0]],
+    [43,   "blitz"], [43, "fenster", 1],
+    [44.5, "tasteImFrame", ["d", 1]],
+    [52,   "blitz"], [52, "fenster", 2],
+    [53,   "tasteImFrame", ["g", 2]],
     [61,   "blitz"], [61, "fenster", 3],
-    [63,   "tasteImFrame", ["f", 3]],
+    [62.5, "tasteImFrame", ["f", 3]],
     [68,   "fenster", -1], [68, "frontal"], [68, "zeichen", "3"],
     [70.5, "zeichen", "X"],
     [73,   "zeichen", "7"],
@@ -183,20 +184,20 @@ const SCHALTER = {
   // Ein Takt = 2 s, 45 Takte
   function spieleTakt(n, t) {
     const s = n * 2; // Sekunde im Trailer
-    if (s === 40) { // Riser und kurze Stille vor "Hackathons"
+    if (s === 24) { // Riser und kurze Stille vor "Hackathons"
       noise(t, 2, 0.4, "bandpass", 100, 6000);
       out.gain.setTargetAtTime(0, t + 1.7, 0.02);
       out.gain.setValueAtTime(0.85, t + 1.99);
     }
     if (n % 2 === 0 && s < 86) [-8, 8].forEach(d => ton(t, 28, 4.4, 0.13, "sawtooth", 220, duck, d));
     if (s < 8 && n % 2 === 0) { kick(t, 0.5); kick(t + 0.33, 0.3); } // Herzschlag
-    if (s === 12) noise(t, 2, 0.25, "bandpass", 150, 4000);
+    if (s === 8) noise(t, 2, 0.25, "bandpass", 150, 4000);
     if (s === 78) noise(t + 2, 3, 0.2, "bandpass", 150, 3000);
-    if ((s >= 14 && s < 40) || (s >= 42 && s < 68)) {
-      const drop = s >= 42;
+    if ((s >= 10 && s < 24) || (s >= 26 && s < 68)) {
+      const drop = s >= 26;
       for (let i = 0; i < 8; i++) bass(t + i * 0.25, i === 7 && n % 2 ? 29 : 28, 0.23, drop ? 800 : 300);
       kick(t, drop ? 1 : 0.7); kick(t + 1.25, 0.6);
-      if (s >= 34) { snare(t + 0.5, 0.4); snare(t + 1.5, 0.4); }
+      if (s >= 18) { snare(t + 0.5, 0.4); snare(t + 1.5, 0.4); }
       if (drop) for (let i = 0; i < 8; i++) noise(t + i * 0.25, 0.05, i % 2 ? 0.08 : 0.04, "highpass", 7000);
     }
     if (s >= 68 && s < 80) { // halbes Tempo mit Streicherfläche
@@ -306,44 +307,52 @@ const SCHALTER = {
     staub.style.display = "block"; staub.style.opacity = 1;
     modus = "bild";
   }
-  function zerfallStart() {
-    const { x, r, c } = rechteck;
-    try { bildPixel = x.getImageData(0, 0, c.width, c.height).data; }
-    catch (e) { bildPixel = null; console.warn("Bildfarben bei lokalem Öffnen (file://) nicht lesbar, nutze Ersatzfarben."); }
-    const schritt = Math.max(4, Math.sqrt(r.w * r.h / 26000));
-    teilchen = [];
+  function punkte(v, n) {
+    const { x, r } = v, schritt = Math.max(3, Math.sqrt(r.w * r.h / n));
+    let daten = null;
+    try { daten = x.getImageData(0, 0, v.c.width, v.c.height).data; }
+    catch (e) { console.warn("Bildfarben bei lokalem Öffnen (file://) nicht lesbar, nutze Ersatzfarben."); }
+    const liste = [];
     for (let y = r.y; y < r.y + r.h; y += schritt)
       for (let px = r.x; px < r.x + r.w; px += schritt) {
-        let f = [[44, 140, 190], [76, 201, 240], [232, 251, 255]][teilchen.length % 3];
-        if (bildPixel) {
-          const o = (((y + schritt / 2) | 0) * c.width + ((px + schritt / 2) | 0)) * 4;
-          if (bildPixel[o + 3] < 128) continue;
-          f = [bildPixel[o], bildPixel[o + 1], bildPixel[o + 2]];
+        let farbe = [[44, 140, 190], [76, 201, 240], [232, 251, 255]][liste.length % 3];
+        let farbeWeiss = false;
+        if (daten) {
+          const o = ((y | 0) * v.c.width + (px | 0)) * 4;
+          if (daten[o + 3] < 128 || daten[o] + daten[o + 1] + daten[o + 2] < 30) continue;
+          farbe = [daten[o], daten[o + 1], daten[o + 2]];
+          const dunkel = Math.min(...farbe), bunt = Math.max(...farbe) - dunkel;
+          if (bunt > 8 && dunkel > 180) { // Pastell kräftiger, damit farbige Punkte entstehen
+            const mitte = (farbe[0] + farbe[1] + farbe[2]) / 3;
+            farbe = farbe.map(w => Math.max(0, Math.min(255, mitte + (w - mitte) * 4 - 40)) | 0);
+          } else if (dunkel > 244 && Math.random() < 0.8) farbeWeiss = true;
         }
-        const l = leuchtfarbe(f[0], f[1], f[2]);
-        if (l.a < 0.5 && Math.random() < 0.8) continue; // Weiß ausdünnen
-        const anteil = (px - r.x) / r.w;
-        teilchen.push({ x: px, y, jx: px, jy: y, alt: rgb(f), farbe: l.f, neu: rgb(l.f), a: l.a,
-          g: schritt + 0.6, ende: 1.2 + Math.random() * 1.8,
-          warte: anteil * 1.7 + Math.random() * 0.25,
-          vx: 25 + Math.random() * 55, vy: -15 - Math.random() * 45, phase: Math.random() * 6.28 });
+        if (farbeWeiss) continue; // vom weißen Hintergrund bleibt nur ein Teil
+        liste.push({ x: px, y, farbe, groesse: Math.max(2, schritt * 0.6) });
       }
+    return liste;
+  }
+
+  function zerfallStart() {
+    teilchen = punkte(rechteck, anzahl);
+    teilchen.forEach(p => {
+      const w = Math.random() * Math.PI * 2, v = 15 + Math.random() * 60;
+      Object.assign(p, { vx: Math.cos(w) * v, vy: Math.sin(w) * v - 12, phase: w,
+        warte: (p.x - rechteck.r.x) / rechteck.r.w * 1.2 + Math.random() * 0.3, jx: p.x, jy: p.y });
+    });
     modus = "zerfall"; modusAb = jetzt;
   }
   // Die vorhandenen Partikel formen das Band, Stück für Stück entlang der Schleife
   function bandBauenStart() {
     if (!teilchen.length) return;
-    const bunt = teilchen.filter(p => p.a > 0.5).sort(() => Math.random() - 0.5);
-    const rest = teilchen.filter(p => p.a <= 0.5).sort(() => Math.random() - 0.5);
-    const vorrat = bunt.concat(rest), n = Math.min(vorrat.length, 9000);
-    const form = vorrat.slice(0, n).map((p, k) => {
-      const i = Math.floor(k / n * anzahl), o = i * 3, u = i / anzahl;
+    const start = teilchen.map(p => ({ x: p.jx, y: p.jy, farbe: p.farbe, groesse: p.groesse }));
+    start.sort(() => Math.random() - 0.5);
+    teilchen = Array.from({ length: anzahl }, (_, i) => {
+      const q = start[i % start.length], o = i * 3, u = i / anzahl;
       const z = schirm(posArr[o], posArr[o + 1], posArr[o + 2]);
-      return { x: p.jx, y: p.jy, zx: z.x, zy: z.y, stufen: sanftStufen(p.farbe, EIS), a: 0.95,
-        g: p.gr || 2, ende: 1.5, phase: Math.random() * 6.28, warte: u * 3.6 + Math.random() * 0.25, dauer: 1.8 };
+      return { ...q, zx: z.x, zy: z.y, ziel: [190, 232, 255], endGroesse: 1.6,
+        phase: Math.random() * Math.PI * 2, warte: u * 3.6 + Math.random() * 0.2, dauer: 1.8 };
     });
-    const weg = vorrat.slice(n).map(p => ({ x: p.jx, y: p.jy, g: p.gr || 2, neu: p.neu, a: p.a, fort: true }));
-    teilchen = form.concat(weg);
     modus = "bau"; modusAb = jetzt;
   }
 
@@ -376,25 +385,20 @@ const SCHALTER = {
   let lage0 = null, gezeichnet = 0;
   function logoStart() {
     wortSetzen(WORT); textPhase = "idle";
-    staubGroesse();
-    const f = Math.min(innerWidth * 0.72 / LOGO.w, innerHeight * 0.66 / LOGO.h);
-    lage0 = { f, x: (innerWidth - LOGO.w * f) / 2, y: innerHeight * 0.4 - LOGO.h * f / 2 };
-    linienBild.width = staub.width; linienBild.height = staub.height;
-    schein.width = Math.ceil(staub.width / 6); schein.height = Math.ceil(staub.height / 6);
-    gezeichnet = 0;
-    teilchen = [];
-    if (logoSvg && SCHALTER.partikel) { // Funkenflug vom Band zu den Linien
-      const w = logoSvg.wege, n = 2200;
-      teilchen = Array.from({ length: n }, (_, i) => {
-        const weg = w[Math.floor(i / n * w.length)], o = Math.floor(i / n * anzahl) * 3;
-        const a = schirm(posArr[o], posArr[o + 1], posArr[o + 2]);
-        return { x: a.x, y: a.y, zx: lage0.x + weg.px * f, zy: lage0.y + weg.py * f, phase: Math.random() * 6.28,
-          warte: i / n * 1.7, dauer: 1.1, g: 1 + Math.random() * 1.6 };
-      });
-    }
+    rechteck = vorlage(logoBild, platzhalterLogo, 0.7, 0.58, 0.38);
+    let ziele = punkte(rechteck, 5000);
+    // feine Schriftzüge füllen wenig Fläche: dann dichter abtasten
+    if (ziele.length && ziele.length < 3000) ziele = punkte(rechteck, 5000 * Math.min(8, 4000 / ziele.length));
+    teilchen = ziele.map((z, i) => {
+      const o = Math.floor(i / ziele.length * anzahl) * 3;
+      const a = schirm(posArr[o], posArr[o + 1], posArr[o + 2]);
+      return { x: a.x, y: a.y, zx: z.x, zy: z.y, farbe: [190, 232, 255], ziel: z.farbe, groesse: 1.6,
+        endGroesse: z.groesse * 1.5, phase: Math.random() * Math.PI * 2, warte: Math.random() * 0.8, dauer: 2.2 };
+    });
     blenden(1, 0.8);
+    staubGroesse();
     staub.style.display = "block"; staub.style.opacity = 1; modus = "logo"; modusAb = jetzt;
-    if (!SCHALTER.partikel) modusAb = jetzt - 3.5;
+    if (!SCHALTER.partikel) { teilchen = []; modusAb = jetzt - 2.8; }
   }
 
   function logoLinien(bis) { // neu hinzukommende Linien nur einmal zeichnen
@@ -442,59 +446,38 @@ const SCHALTER = {
     }
   }
 
+  const mische = (a, b, q) => "rgb(" + a.map((w, i) => (w + (b[i] - w) * q) | 0).join(",") + ")";
+
   function partikelBild() {
     if (!modus) return;
     const s = jetzt - modusAb;
     stift.setTransform(1, 0, 0, 1, 0, 0); stift.clearRect(0, 0, staub.width, staub.height);
-    const d = staub.width / innerWidth; stift.setTransform(d, 0, 0, d, 0, 0);
-    stift.globalAlpha = 1; stift.globalCompositeOperation = "source-over";
+    const d = staub.width / innerWidth; stift.setTransform(d, 0, 0, d, 0, 0); // scharf auf Retina
     if (modus === "bild") { stift.drawImage(rechteck.c, 0, 0); return; }
-    if (modus === "zerfall") {
-      const { r, c } = rechteck, front = s / 1.7 * r.w; // Welle von links: rechts davon steht das Bild noch
-      if (front < r.w) stift.drawImage(c, r.x + front, r.y, r.w - front, r.h, r.x + front, r.y, r.w - front, r.h);
-      teilchen.forEach(p => {
-        const a = s - p.warte;
-        if (a <= 0) return;
-        const q = sanft(a / 0.9);
-        p.jx = p.x + p.vx * a * q + Math.sin(p.y * 0.012 + a * 1.8) * 34 * q;
-        p.jy = p.y + p.vy * a * q + Math.cos(p.x * 0.01 + a * 1.5) * 26 * q;
-        p.gr = p.g + (p.ende - p.g) * q;
-        stift.globalAlpha = 1 + (p.a - 1) * q;
-        stift.fillStyle = a < 0.3 ? p.alt : p.neu;
-        stift.fillRect(p.jx, p.jy, p.gr, p.gr);
-      });
-      return;
-    }
-    stift.globalCompositeOperation = "lighter";
-    if (modus === "bau") {
-      teilchen.forEach(p => {
-        if (p.fort) { // überzählige Punkte verglühen
-          if (s > 2) return;
-          stift.globalAlpha = p.a * (1 - s / 2); stift.fillStyle = p.neu;
-          stift.fillRect(p.x + s * 30, p.y - s * 20, p.g, p.g);
-          return;
-        }
-        const q = sanft((s - p.warte) / p.dauer), bogen = Math.sin(q * Math.PI);
-        const x = p.x + (p.zx - p.x) * q + Math.cos(p.phase) * 70 * bogen;
-        const y = p.y + (p.zy - p.y) * q + Math.sin(p.phase) * 70 * bogen;
-        const g = p.g + (p.ende - p.g) * q;
-        stift.globalAlpha = p.a; stift.fillStyle = p.stufen[Math.round(q * 3)];
-        stift.fillRect(x, y, g, g);
-      });
-    } else if (modus === "logo") {
-      stift.fillStyle = "#9fe3ff";
-      teilchen.forEach(p => {
-        const q = sanft((s - p.warte) / p.dauer), rest = 1 - sanft((s - p.warte - p.dauer) / 0.5);
-        if (rest <= 0 || s < p.warte) return;
+    teilchen.forEach(p => {
+      let x = p.x, y = p.y, farbe = p.farbe, q = 0;
+      if (modus === "zerfall") { // davontreiben, leicht wirbelnd
+        const a = Math.max(0, s - p.warte);
+        x = p.x + p.vx * a + Math.sin(a * 1.7 + p.phase) * 14 * sanft(a);
+        y = p.y + p.vy * a + Math.cos(a * 1.3 + p.phase) * 14 * sanft(a);
+      } else { // "bau" und "logo": vom Startpunkt ins Ziel
+        q = sanft((s - p.warte) / p.dauer);
         const bogen = Math.sin(q * Math.PI);
-        stift.globalAlpha = 0.9 * rest;
-        stift.fillRect(p.x + (p.zx - p.x) * q + Math.cos(p.phase) * 50 * bogen,
-          p.y + (p.zy - p.y) * q + Math.sin(p.phase) * 50 * bogen, p.g, p.g);
-      });
-      stift.globalCompositeOperation = "source-over";
-      logoBildZeichnen(s);
+        x = p.x + (p.zx - p.x) * q + Math.cos(p.phase) * 60 * bogen;
+        y = p.y + (p.zy - p.y) * q + Math.sin(p.phase) * 60 * bogen;
+      }
+      p.jx = x; p.jy = y;
+      stift.fillStyle = mische(farbe, p.ziel || farbe, q);
+      const gr = p.groesse + (p.endGroesse - p.groesse || 0) * q;
+      stift.fillRect(x, y, gr, gr);
+    });
+    // Logo steht: scharfes Bild über die Partikel legen
+    if (modus === "logo" && s > 2.8) {
+      stift.globalAlpha = sanft((s - 2.8) / 0.6);
+      const r = rechteck.r;
+      if (da(logoBild)) stift.drawImage(logoBild, r.x, r.y, r.w, r.h); else stift.drawImage(rechteck.c, 0, 0);
+      stift.globalAlpha = 1;
     }
-    stift.globalAlpha = 1; stift.globalCompositeOperation = "source-over";
   }
 
   // ===== Glow, Einschlag, Glitch, Schockwelle =====
@@ -806,7 +789,7 @@ const SCHALTER = {
 
   // ===== "Hackathons": Bild und Wort reißen in Streifen, rot-türkiser Schatten =====
   // [Sekunde, Stärke, Dauer]: Einschlag, dann zwei Nachzucker im Takt
-  const RISSE = [[42.28, 1, 0.9], [44, 0.55, 0.3], [46, 0.75, 0.35]];
+  const RISSE = [[26.28, 1, 0.9], [27, 0.55, 0.3], [28, 0.75, 0.35]];
   const STREIFEN = 7;
   const streifen = Array.from({ length: STREIFEN }, (_, i) => {
     const d = el("inset:0;z-index:46;align-items:center;justify-content:center;font-size:12vw;" + SCHRIFT);
@@ -822,7 +805,7 @@ const SCHALTER = {
   };
   function rissBild(t) {
     if (gross.style.display === "none") { risseWeg(); return; }
-    if (t < 42.28) return;
+    if (t < 26.28) return;
     let st = 0;
     RISSE.forEach(([ab, kraft, dauer]) => { if (t >= ab && t < ab + dauer) st = kraft * (1 - 0.6 * (t - ab) / dauer); });
     if (rissNr < RISSE.length && t >= RISSE[rissNr][0]) { // kurzes Störgeräusch je Riss
@@ -954,8 +937,8 @@ const SCHALTER = {
     zf = 1 - (p >= 0 ? 0.07 * Math.exp(-p * 7) : 0); // kurzer Band-Puls
     korn.style.transform = "translate(" + Math.random() * 90 + "px," + Math.random() * 90 + "px)";
     partikelBild(); schriftBild(); effektBild(); zusatzBild(t); rissBild(t);
-    // nur die dritte Wirklogik wächst, bis 0:33
-    logikEl.style.transform = "translate(-50%,-50%) scale(" + (1 + 0.35 * (t < 34 ? sanft((t - 30) / 3) : 0)) + ")";
+    // nur die dritte Wirklogik wächst, bis 0:26
+    logikEl.style.transform = "translate(-50%,-50%) scale(" + (1 + 0.35 * (t < 26 ? sanft((t - 22.5) / 3) : 0)) + ")";
     requestAnimationFrame(tick);
   }
 
